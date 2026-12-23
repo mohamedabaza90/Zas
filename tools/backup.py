@@ -1,0 +1,109 @@
+"""Builds the dated Drive copy of the ZAS system. Usage: python3 -I backup.py <file with the saved result of select priv.backup()> <output folder>
+Contains no data. Prints one JSON line: file names, sha256, log_id and totals. Values, not formulas: it is a snapshot."""
+import json,sys,os,re,hashlib,datetime as D
+from zoneinfo import ZoneInfo
+from openpyxl import Workbook
+from openpyxl.styles import Font,PatternFill,Alignment,Border,Side
+def load(p):
+    t=open(p,encoding='utf-8').read()
+    def find(o):
+        if isinstance(o,dict):
+            if 'items' in o and 'log_id' in o: return o
+            for v in o.values():
+                r=find(v)
+                if r: return r
+        elif isinstance(o,list):
+            for v in o:
+                r=find(v)
+                if r: return r
+        elif isinstance(o,str) and '"log_id"' in o:
+            for m in re.finditer(r'[\[{]',o):
+                try: v,_=json.JSONDecoder().raw_decode(o[m.start():])
+                except ValueError: continue
+                r=find(v)
+                if r: return r
+    try: r=find(json.loads(t))
+    except ValueError: r=find(t)
+    if not r: sys.exit('no backup data in the file')
+    return r
+d=load(sys.argv[1]);out=sys.argv[2];os.makedirs(out,exist_ok=True);TZ=ZoneInfo('Africa/Cairo')
+g=lambda k:d.get(k) or []
+def ts(x): return D.datetime.fromisoformat(re.sub(r'\.(\d+)',lambda m:'.'+m[1][:6].ljust(6,'0'),x)).astimezone(TZ).strftime('%Y-%m-%d %H:%M') if x else None
+stamp=ts(d['at']);name='ZAS - نسخة '+stamp.replace(' ',' ').replace(':','-')
+t=Side(style='thin',color='BFC4C4');B=Border(t,t,t,t);DK=PatternFill('solid',fgColor='111A1C');GR=PatternFill('solid',fgColor='EFF0EC');N='#,##0.00;[Red]-#,##0.00;0';Q='#,##0.##';RED='C02F14'
+wb=Workbook();wb.remove(wb.active)
+def safe(v): return "'"+v if isinstance(v,str) and v[:1] in '=+@' else v
+def sh(n,w):
+    s=wb.create_sheet(n);s.sheet_view.rightToLeft=True;s.sheet_view.showGridLines=False
+    for i,x in enumerate(w): s.column_dimensions[chr(65+i)].width=x
+    s.page_setup.orientation='landscape';s.page_setup.paperSize=9;s.page_setup.fitToWidth=1;s.page_setup.fitToHeight=0;s.sheet_properties.pageSetUpPr.fitToPage=True;return s
+def put(s,r,c,v,b=False,col=None,fill=None,nf=None,al='center'):
+    x=s.cell(r,c,safe(v));x.font=Font(name='Arial',size=10,bold=b,color=col);x.alignment=Alignment(horizontal=al,vertical='center',wrap_text=True,readingOrder=2);x.border=B
+    if fill:x.fill=fill
+    if nf:x.number_format=nf
+def title(s,v,r=1,z=13):
+    x=s.cell(r,1,v);x.font=Font(name='Arial',size=z,bold=r==1);x.alignment=Alignment(horizontal='right',readingOrder=2)
+def head(s,r,H):
+    for i,h in enumerate(H,1): put(s,r,i,h,True,'FFFFFF',DK)
+    s.freeze_panes=s.cell(r+1,1);s.print_title_rows=f'{r}:{r}'
+def table(n,W,H,rows,nf={},right=()):
+    s=sh(n,W);head(s,1,H)
+    for r,row in enumerate(rows,2):
+        for k,v in enumerate(row,1): put(s,r,k,v,nf=nf.get(k),al='right' if k in right else 'center')
+    if not rows: put(s,2,1,'لسه مفيش',al='right')
+    return s
+P=g('projects');nm={p['id']:p['name'] for p in P};its={i['id']:i for i in g('items')};mats={m['id']:m for m in g('mats')};short=lambda i:(i['descr'] or '').replace('\n',' ')[:120]
+S=sh('الملخص',[34,26,14,18,18,20,12,44]);title(S,'منظومة ZAS، نسخة '+stamp,1,14);title(S,'نسخة للحفظ بالجنيه المصري قبل الإشراف. الشغل على الموقع: https://mohamedabaza90.github.io/Zas/',2,10);head(S,4,['المشروع','العميل','نسبة الإشراف','Planned','Actual','المتبقي','عدد البنود','ملف المقايسة'])
+T=[0,0,0];r=5;used=set()
+for p in P:
+    L=[i for i in g('items') if i['project_id']==p['id']];pl=sum(i['qty']*i['rate'] for i in L if not i['extra']) if L else None;ac=sum((i['act_mat'] or 0)+(i['act_lab'] or 0) for i in L) if L else None
+    for k,v in enumerate([p['name'],p['client'],p['fee'],pl,ac,None if pl is None else pl-ac,len(L) or None,p['src'] or 'المقايسة لسه ما اترفعتش'],1): put(S,r,k,v,k==1,nf={3:'0%',4:N,5:N,6:N}.get(k),al='right' if k in(1,8) else 'center')
+    r+=1
+    if not L: continue
+    T=[T[0]+pl,T[1]+ac,T[2]+len(L)];tn=re.sub(r'[\\/*?:\[\]]',' ',p['name'])[:28];b0=tn;z=2
+    while tn in used: tn=f'{b0} {z}';z+=1
+    used.add(tn);s=sh(tn,[10,46,11,10,12,15,10,14,14,15,11,10,15,15,12,12,28,20]);title(s,f"{p['name']}، {p['client'] or ''}");head(s,3,['كود البند','البند','الوحدة','الكمية المخططة','سعر الوحدة','Planned','الكمية الفعلية','خامات فعلي','مصنعيات فعلي','Actual','نسبة الإنجاز','تم','ETC','EAC','تاريخ البدء','تاريخ الانتهاء','ملاحظات','الفراغ']);k=4;sm=[0]*4
+    for c in [c for c in g('chapters') if c['project_id']==p['id']]:
+        C=[i for i in L if i['chapter_id']==c['id']]
+        if not C: continue
+        for q in range(1,19): put(s,k,q,c['name'] if q==1 else None,True,fill=GR,al='right')
+        s.merge_cells(start_row=k,start_column=1,end_row=k,end_column=18);k+=1
+        for i in C:
+            ex,ca=i['extra'],i['cancelled'];pl=None if ex else i['qty']*i['rate'];a=None if i['act_mat'] is None and i['act_lab'] is None else (i['act_mat'] or 0)+(i['act_lab'] or 0);e,h=i['est_etc'],i['est_eac']
+            if ex or ca: e=h=None
+            else:
+                if h is None: h=e+(a or 0) if e is not None else pl
+                if e is None: e=h-(a or 0)
+            no=' | '.join(x for x in[i['boq_note'],i['note']] if x) or None
+            row=[i['code'],(i['descr'] or '')+('\n(خارج المقايسة)' if ex else '\n(ملغي)' if ca else ''),i['unit'],None if ex else i['qty'],None if ex else i['rate'],pl,i['act_qty'],i['act_mat'],i['act_lab'],a,None if i['progress'] is None else i['progress']/100,{True:'تم',False:'ما تمش'}.get(i['done']),e,h,i['plan_start'],i['plan_end'],no,i['room']]
+            hot={7:not ex and i['act_qty'] is not None and i['act_qty']>i['qty'],10:a is not None and pl is not None and a>pl+.005}
+            for q,v in enumerate(row,1): put(s,k,q,v,bool(hot.get(q)),RED if hot.get(q) else None,nf={4:Q,5:N,6:N,7:Q,8:N,9:N,10:N,11:'0%',13:N,14:N}.get(q),al='right' if q in(2,17) else 'center')
+            s.row_dimensions[k].height=min(400,max(18,14*max(sum(max(1,-(-len(x)//48)) for x in row[1].split('\n')),-(-len(no or '')//26))+4));k+=1
+            for j,v in enumerate((pl,a,e,h)): sm[j]+=v or 0
+    for q in range(1,19): put(s,k,q,{2:'الإجمالي',6:sm[0],10:sm[1],13:sm[2],14:sm[3]}.get(q),True,fill=GR,nf=N)
+for k,v in enumerate(['الإجمالي',None,None,T[0],T[1],T[0]-T[1],T[2],None],1): put(S,r,k,v,True,fill=GR,nf=N if k in(4,5,6) else None)
+I=lambda x:its.get(x) or {'code':None,'descr':'(بند اتحذف)'}
+table('الدفعات',[26,10,40,12,13,24,34,15,15,18,17,24],['المشروع','كود البند','البند','النوع','التاريخ','لمين','البيان','المبلغ','الحالة','سجلها','وقت التسجيل','قرار الإدارة'],[[nm.get(e['project_id']),I(e['item_id'])['code'],short(I(e['item_id'])),'خامات' if e['part']=='am' else 'مصنعيات',e['day'],e['payee'],e['descr'],e['amount'],{'ok':'محسوبة','wait':'مستنية موافقة','no':'مرفوضة'}[e['st']],e['by_name'],ts(e['at']),' '.join(x for x in[e['dec_by'],ts(e['dec_at']),e['dec_note']] if x) or None] for e in g('entries')],{8:N},(3,7))
+got={}
+for x in g('rcv'): got[x['mat_id']]=got.get(x['mat_id'],0)+x['qty']
+table('الخامات المخططة',[26,10,40,26,12,14,14,14],['المشروع','كود البند','البند','الخامة','الوحدة','المخطط','وصل','الباقي'],[[nm.get(m['project_id']),I(m['item_id'])['code'],short(I(m['item_id'])),m['name'],m['unit'],m['qty'] if m['qty'] is not None else 'خارج القايمة',got.get(m['id'],0),None if m['qty'] is None else m['qty']-got.get(m['id'],0)] for m in g('mats')],{6:Q,7:Q,8:'#,##0.##;[Red]-#,##0.##;0'},(3,))
+table('الخامات الواردة',[26,10,26,13,12,12,34,18,17],['المشروع','كود البند','الخامة','التاريخ','الكمية','الوحدة','ملاحظة','سجلها','وقت التسجيل'],[[nm.get(x['project_id']),I(mats[x['mat_id']]['item_id'])['code'],mats[x['mat_id']]['name'],x['day'],x['qty'],mats[x['mat_id']]['unit'],x['note'],x['by_name'],ts(x['at'])] for x in g('rcv')],{5:Q},(7,))
+table('بيان الأعمال',[26,8,13,22,10,40,13,13,13,13,20,20],['المشروع','رقم','حتى','الحالة','كود البند','البند','الكمية السابقة','الكمية الإجمالية','الإنجاز السابق','الإنجاز الإجمالي','اعتماد الموقع','اعتماد مدير المشروعات'],[[nm.get(b['project_id']),b['no'],b['upto'],{'site':'مستني اعتماد الموقع','pm':'مستني مدير المشروعات','ok':'معتمد'}[b['st']],I(l['i'])['code'],short(I(l['i'])),l['pq'],l['aq'],None if l['pp'] is None else l['pp']/100,None if l['p'] is None else l['p']/100,b['site_by'],b['pm_by']] for b in g('bills') for l in b['lines']],{7:Q,8:Q,9:'0%',10:'0%'},(6,))
+table('المقاولين والفئات',[26,10,40,26,14,18],['المشروع','كود البند','البند','المقاول','الفئة','سجلها'],[[nm.get(x['project_id']),I(x['item_id'])['code'],short(I(x['item_id'])),x['who'],x['rate'],x['by_name']] for x in g('subs')],{5:N},(3,))
+table('المستخلصات الصادرة',[26,10,26,28,16,14,14,16,18,17],['المشروع','رقم','المقاول','البند','إجمالي الأعمال','خصومات','ما سبق صرفه','صافي المستحق','نزّله','الوقت'],[[nm.get(x['project_id']),x['no'],x['who'],x['work'],x['total'],x['disc'],x['paid'],x['net'],x['by_name'],ts(x['at'])] for x in g('certs')],{5:N,6:N,7:N,8:N})
+R={'admin':'الإدارة','pm':'مدير المشروعات','tech':'المكتب الفني','fin':'الحسابات','site':'مهندس موقع'}
+table('الفريق',[26,20,38,44,16],['الاسم','الدور','الإيميل','المشاريع','الحساب'],[[x['name'],R[x['role']],x['email'],'، '.join(nm.get(p,p) for p in x['pj'] or []) if x['role']=='site' else 'الكل','مفعّل' if x['on'] else 'لسه ما فعّلش'] for x in sorted(g('staff'),key=lambda x:list(R).index(x['role']))])
+A={'set:aq':'الكمية الفعلية','set:p':'نسبة الإنجاز','set:dn':'تم / ما تمش','set:s':'تاريخ البدء','set:e':'تاريخ الانتهاء','set:g':'أيام التنفيذ','set:note':'ملاحظات','set:room':'الفراغ','set:etc':'ETC','set:eac':'EAC','set:xq':'الكمية المخططة','set:xr':'سعر المقايسة','set:xd':'توصيف البند','set:xc':'كود البند','set:xu':'وحدة البند','set:xk':'نوع البند','set:xx':'إلغاء البند','ent:add':'دفعة جديدة','ent:edit':'تعديل دفعة','ent:del':'حذف دفعة','ent:yes':'موافقة على دفعة','ent:no':'رفض دفعة','recv':'خامات وصلت','mat:add':'خامة مخططة','mat:edit':'تعديل خامة مخططة','mat:del':'حذف خامة مخططة','bill:make':'بيان أعمال جديد','bill:refresh':'تحديث بيان','bill:ok':'اعتماد بيان','bill:back':'رجوع بيان','sub':'مقاول وفئة','cert':'مستخلص صادر','import':'رفع مقايسة','admin:invite':'كود تفعيل','admin:staff':'تعديل الفريق','admin:sitecode':'كود مشروع','staff:add':'إضافة على مشروع','staff:remove':'إزالة من مشروع'}
+def lv(a,v):
+    if v and a.startswith('ent:') and v[:1]=='{':
+        try: j=json.loads(v)
+        except ValueError: return v
+        return '، '.join(str(x) for x in[j.get('amount') or j.get('amt'),j.get('payee'),j.get('descr') or j.get('d'),j.get('day'),j.get('why')] if x) or None
+    return v[:1000] if v else v
+item=lambda l:l['ref_id'] in its and l['action'].split(':')[0] in('set','ent','mat','recv','sub')
+s=table('سجل الحركات',[17,24,26,20,10,40,40,40],['الوقت','مين','المشروع','الحركة','كود البند','البند','قبل','بعد'],[[ts(l['at']),l['actor'],nm.get(l['project_id']),A.get(l['action']) or A.get(':'.join(l['action'].split(':')[:2])) or l['action'],its[l['ref_id']]['code'] if item(l) else None,short(its[l['ref_id']]) if item(l) else None,lv(l['action'],l['old']),lv(l['action'],l['new'])] for l in reversed(g('log'))],{},(6,7,8))
+s.auto_filter.ref=f'A1:H{max(2,s.max_row)}'
+X=os.path.join(out,name+'.xlsx');J=os.path.join(out,name+' - استرجاع.json');wb.save(X)
+with open(J,'w',encoding='utf-8') as f: json.dump(d,f,ensure_ascii=False)
+H=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
+print(json.dumps({'log_id':d['log_id'],'xlsx':os.path.abspath(X),'xlsx_sha256':H(X),'json':os.path.abspath(J),'json_sha256':H(J),'planned':round(T[0],2),'actual':round(T[1],2),'items':T[2],'moves':len(g('log'))},ensure_ascii=False))
