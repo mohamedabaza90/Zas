@@ -2,7 +2,8 @@
 {% block title %}العملاء — ZAS OneBrain{% endblock %}
 {% block content %}
 <h1>العملاء</h1>
-<div class="grid2">
+<div class="{{ 'grid2' if P.edit_clients in perms }}">
+{% if P.edit_clients in perms %}
 <form method="post" class="box">
   <h2>إضافة عميل</h2>
   <label>اسم العميل *<input name="name" value="{{ form.name }}" required></label>
@@ -12,6 +13,7 @@
   <label>ملاحظات<textarea name="notes">{{ form.notes }}</textarea></label>
   <button>حفظ</button>
 </form>
+{% endif %}
 <div>
 <table>
   <tr><th>الكود</th><th>الاسم</th><th>الموبايل</th><th>المصدر</th></tr>

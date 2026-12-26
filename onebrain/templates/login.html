@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول — ZAS OneBrain{% endblock %}
+{% block content %}
+<form method="post" class="box narrow">
+  <h1>تسجيل الدخول</h1>
+  <label>اسم الدخول<input name="username" value="{{ form.username }}" autocomplete="username" dir="ltr" required autofocus></label>
+  <label>كلمة السر<input name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+  <button>دخول</button>
+  <p class="hint">نسيت كلمة السر؟ الإدارة تقدر تعملك واحدة جديدة من شاشة «الموظفين».</p>
+</form>
+{% endblock %}

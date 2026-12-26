@@ -11,21 +11,24 @@
   {% endfor %}
 </div>
 
+{% if price_missing %}<div class="banner">المشروع ده بعد التعاقد، ومفيش تسعير نهائي معتمد من الـ CEO متسجل عليه.</div>{% endif %}
+
 <div class="grid2">
 <div class="box">
   <h2>بيانات المشروع</h2>
   <dl>
-    <dt>العميل</dt><dd><code>{{ client.code }}</code> {{ client.name }} — {{ client.phone or '' }}</dd>
+    <dt>العميل</dt><dd><code>{{ client.code }}</code> {{ client.name }}{% if P.view_clients in perms and client.phone %} — {{ client.phone }}{% endif %}</dd>
     <dt>نوع الوحدة</dt><dd>{{ UNIT_LABELS[p.unit_type] }}{% if p.area_m2 %} — {{ p.area_m2|round(0)|int }} م²{% endif %}</dd>
     <dt>المنطقة</dt><dd>{{ p.location or '—' }}</dd>
     <dt>مدير المشروع</dt><dd>{{ manager.name if manager else 'لم يحدد' }}</dd>
-    <dt>نوع التعاقد</dt><dd>{{ CONTRACT_LABELS[p.contract_model] }} —
-      {% if p.contract_model.value == 'cost_plus_fee' %}{{ "%g"|format(p.fee_percent) }}% من تكلفة التنفيذ{% else %}{{ '{:,.0f}'.format(p.fixed_fee_amount) }} جنيه{% endif %}</dd>
+    <dt>نوع التعاقد</dt><dd>{{ CONTRACT_LABELS[p.contract_model] }}{% if P.view_finance in perms %} —
+      {% if p.contract_model.value == 'cost_plus_fee' %}{{ "%g"|format(p.fee_percent) }}% من تكلفة التنفيذ{% else %}{{ '{:,.0f}'.format(p.fixed_fee_amount) }} جنيه{% endif %}{% endif %}</dd>
     <dt>تاريخ البداية</dt><dd>{{ p.start_date or '—' }}</dd>
   </dl>
   <p class="hint">تنبيه مالي: فلوس العميل المخصصة للصرف على المشروع <b>مش</b> إيراد للشركة — الإيراد هو الأتعاب فقط. (هيتفصل في قسم الحسابات.)</p>
 </div>
 <div class="box">
+  {% if P.edit_projects in perms %}
   <h2>نقل المشروع لمرحلة</h2>
   <form method="post" action="/projects/{{ p.id }}/stage" class="inline">
     <select name="stage">
@@ -33,6 +36,29 @@
     </select>
     <button>تحديث</button>
   </form>
+  {% endif %}
+  <h2>فريق المشروع</h2>
+  <p class="hint">مهندس الموقع ومسؤول المبيعات بيشوفوا المشروع ده بس لو كانوا في الفريق.</p>
+  <ul class="team">
+    {% if manager %}<li>⭐ {{ manager.name }} — مدير المشروع</li>{% endif %}
+    {% for t in team %}
+    <li>{{ t.name }} — {{ ROLE_LABELS[t.role] }}
+      {% if P.edit_projects in perms %}
+      <form method="post" action="/projects/{{ p.id }}/team" class="mini"><input type="hidden" name="person_id" value="{{ t.id }}"><input type="hidden" name="action" value="remove"><button class="link">إزالة</button></form>
+      {% endif %}
+    </li>
+    {% else %}{% if not manager %}<li>لا يوجد</li>{% endif %}{% endfor %}
+  </ul>
+  {% if P.edit_projects in perms and others %}
+  <form method="post" action="/projects/{{ p.id }}/team" class="inline">
+    <select name="person_id">{% for o in others %}<option value="{{ o.id }}">{{ o.name }} ({{ ROLE_LABELS[o.role] }})</option>{% endfor %}</select>
+    <input type="hidden" name="action" value="add"><button>إضافة للفريق</button>
+  </form>
+  {% endif %}
+  {% if requests %}
+  <h2>الاعتمادات</h2>
+  {% with rows = requests, hide_project = true %}{% include "_requests.html" %}{% endwith %}
+  {% endif %}
   <h2>تاريخ المشروع</h2>
   <ul class="timeline">
     {% for h in history %}<li><b>{{ h.at.strftime('%Y-%m-%d %H:%M') }}</b> — {{ h.actor }}: {{ h.details }}</li>{% endfor %}

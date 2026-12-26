@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} — ZAS OneBrain{% endblock %}
+{% block content %}
+<h1><code>{{ p.code }}</code> {{ p.name }} {% if p.is_demo %}<span class="tag">تجريبي</span>{% endif %}
+  {% if not p.active %}<span class="tag red">موقوف</span>{% endif %}</h1>
+{% if saved %}<div class="ok">{{ saved }}</div>{% endif %}
+<div class="grid2">
+<form method="post" class="box">
+  <h2>{{ 'تغيير حساب الدخول' if p.password_hash else 'عمل حساب دخول' }}</h2>
+  <input type="hidden" name="what" value="login">
+  <label>اسم الدخول (بالإنجليزي)<input name="username" value="{{ p.username or '' }}" autocomplete="off" dir="ltr" required></label>
+  <label>كلمة السر الجديدة (8 على الأقل)<input name="password" type="password" minlength="8" autocomplete="new-password" dir="ltr" required></label>
+  <button>حفظ</button>
+  <p class="hint">اديله كلمة السر بنفسك، وهو يقدر يغيرها من «حسابي».</p>
+</form>
+<div class="box">
+  <h2>الوظيفة</h2>
+  <form method="post" class="inline">
+    <input type="hidden" name="what" value="role">
+    <select name="role">{% for r in Role %}<option value="{{ r.value }}" {{ 'selected' if r == p.role }}>{{ ROLE_LABELS[r] }}</option>{% endfor %}</select>
+    <button>تغيير</button>
+  </form>
+  <p class="hint">الوظيفة هي اللي بتحدد الصلاحيات.</p>
+  {% if p.id != me.id %}
+  <h2>حالة الحساب</h2>
+  <form method="post">
+    {% if p.active %}
+    <button name="what" value="deactivate" class="danger">إيقاف الموظف</button>
+    <p class="hint">بيخرج من النظام فورًا، وسجله القديم بيفضل موجود.</p>
+    {% else %}<button name="what" value="activate">تفعيل الموظف</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+</div>
+<p><a href="/people">← كل الموظفين</a></p>
+{% endblock %}

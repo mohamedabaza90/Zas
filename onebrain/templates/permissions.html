@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}الصلاحيات — ZAS OneBrain{% endblock %}
+{% block content %}
+<h1>الصلاحيات ومسارات الاعتماد</h1>
+{% if saved %}<div class="ok">{{ saved }}</div>{% endif %}
+<div class="banner">الصلاحيات دي <b>اقتراح مبدئي</b> لسه متأكدش من الإدارة. راجعها وعدل اللي مش مظبوط.</div>
+
+<h2>مين يشوف إيه</h2>
+<form method="post">
+  <div class="matrix">
+  <table>
+    <tr><th>الصلاحية</th>{% for r in Role %}<th>{{ ROLE_LABELS[r] }}</th>{% endfor %}</tr>
+    {% for perm, text in PERMISSION_LABELS.items() %}
+    <tr><td>{{ text }}</td>
+      {% for r in Role %}<td><input type="checkbox" name="perm:{{ r.value }}:{{ perm.value }}" aria-label="{{ ROLE_LABELS[r] }}: {{ text }}" {{ 'checked' if (r, perm) in granted }}></td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p><button>حفظ الصلاحيات</button></p>
+</form>
+
+<h2 id="approvals">مين يعتمد إيه</h2>
+<p class="hint">المستخلص والتسعير شغالين دلوقتي. باقي المسارات محفوظة لحد ما قسمها يتبني.</p>
+{% for process, rules in by_process.items() %}
+<h3>{{ PROCESS_LABELS.get(process, process) }}
+  {% if process in LIVE_PROCESSES %}<span class="tag green">شغال</span>{% else %}<span class="tag gray">لسه</span>{% endif %}</h3>
+<div class="scroll">
+<table class="approvals">
+  <tr><th>الخطوة</th><th>العملية</th><th>المسؤول</th></tr>
+  {% for r in rules %}
+  <tr><td>{{ r.step }}</td><td>{{ ACTION_LABELS[r.action] }}<br><span class="hint">{{ r.note }}</span></td>
+    <td><form method="post" action="/permissions/approval/{{ r.id }}">
+      <select name="role" aria-label="الوظيفة">{% for x in Role %}<option value="{{ x.value }}" {{ 'selected' if x == r.role }}>{{ ROLE_LABELS[x] }}</option>{% endfor %}</select>
+      <select name="person_id" aria-label="الموظف"><option value="">أي حد بالوظيفة دي</option>{% for m in people.values() %}<option value="{{ m.id }}" {{ 'selected' if m.id == r.person_id }}>{{ m.name }} بس</option>{% endfor %}</select>
+      <button>حفظ</button></form>
+      {% if process in LIVE_PROCESSES and r.id in nobody %}<span class="tag red">مفيش حد عنده حساب دخول للخطوة دي</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endfor %}
+{% endblock %}

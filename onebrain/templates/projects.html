@@ -2,7 +2,9 @@
 {% block title %}المشروعات — ZAS OneBrain{% endblock %}
 {% block content %}
 <h1>المشروعات</h1>
-<div class="grid2">
+{% if P.view_all_projects not in perms %}<p class="lead">بتشوف المشروعات اللي انت في فريقها أو مديرها بس.</p>{% endif %}
+<div class="{{ 'grid2' if P.edit_projects in perms }}">
+{% if P.edit_projects in perms %}
 <form method="post" class="box">
   <h2>فتح مشروع جديد</h2>
   <label>اسم المشروع *<input name="name" value="{{ form.name }}" required placeholder="مثال: تشطيب فيلا — التجمع"></label>
@@ -41,16 +43,17 @@
   <button>فتح المشروع</button>
   <p class="hint">النظام بيدي المشروع رقم موحد تلقائيًا (مثال ZAS-2026-001).</p>
 </form>
+{% endif %}
 <div>
 <table>
-  <tr><th>رقم المشروع</th><th>الاسم</th><th>العميل</th><th>المرحلة</th><th>التعاقد</th></tr>
+  <tr><th>رقم المشروع</th><th>الاسم</th><th>العميل</th><th>المرحلة</th>{% if P.view_finance in perms %}<th>التعاقد</th>{% endif %}</tr>
   {% for p in rows %}
   <tr>
     <td><a href="/projects/{{ p.id }}"><code>{{ p.code }}</code></a></td>
     <td><a href="/projects/{{ p.id }}">{{ p.name }}</a> {% if p.is_demo %}<span class="tag">تجريبي</span>{% endif %}</td>
     <td>{{ clients[p.client_id].name if p.client_id in clients else '—' }}</td>
     <td><span class="pill {{ 'pre' if p.stage in PRE_CONTRACT else 'post' }}">{{ STAGE_LABELS[p.stage] }}</span></td>
-    <td>{% if p.contract_model.value == 'cost_plus_fee' %}{{ "%g"|format(p.fee_percent) }}%{% else %}{{ '{:,.0f}'.format(p.fixed_fee_amount) }} ج{% endif %}</td>
+    {% if P.view_finance in perms %}<td>{% if p.contract_model.value == 'cost_plus_fee' %}{{ "%g"|format(p.fee_percent) }}%{% else %}{{ '{:,.0f}'.format(p.fixed_fee_amount) }} ج{% endif %}</td>{% endif %}
   </tr>
   {% else %}<tr><td colspan="5">لا يوجد مشروعات</td></tr>{% endfor %}
 </table>

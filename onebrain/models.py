@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from enum import Enum
 from typing import Optional
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, SQLModel, UniqueConstraint
 
 
 def utcnow() -> datetime:
@@ -113,6 +113,8 @@ class Person(SQLModel, table=True):
     role: Role
     phone: Optional[str] = None
     active: bool = True
+    username: Optional[str] = Field(default=None, index=True)  # login name; None = no system access
+    password_hash: Optional[str] = None
     is_demo: bool = False
     created_at: datetime = Field(default_factory=utcnow)
 
@@ -160,3 +162,122 @@ class AuditLog(SQLModel, table=True):
     entity: str  # client / project / person
     entity_id: int
     details: str = ""
+
+
+class Permission(str, Enum):
+    view_all_projects = "view_all_projects"
+    view_assigned_projects = "view_assigned_projects"
+    edit_projects = "edit_projects"
+    view_clients = "view_clients"
+    edit_clients = "edit_clients"
+    view_people = "view_people"
+    manage_users = "manage_users"
+    view_audit = "view_audit"
+    view_finance = "view_finance"
+    manage_permissions = "manage_permissions"
+
+
+PERMISSION_LABELS = {
+    Permission.view_all_projects: "يشوف كل المشروعات",
+    Permission.view_assigned_projects: "يشوف مشروعاته بس",
+    Permission.edit_projects: "يفتح مشروع / يغير المرحلة / يحدد الفريق",
+    Permission.view_clients: "يشوف العملاء",
+    Permission.edit_clients: "يضيف عملاء",
+    Permission.view_people: "يشوف الموظفين",
+    Permission.manage_users: "يضيف موظفين ويدير حساباتهم",
+    Permission.view_audit: "يشوف سجل التغييرات",
+    Permission.view_finance: "يشوف الأرقام المالية",
+    Permission.manage_permissions: "يعدل الصلاحيات ومسارات الاعتماد",
+}
+
+
+class RolePermission(SQLModel, table=True):
+    """Permission Matrix: which role can do what, editable per company."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id", index=True)
+    role: Role
+    permission: Permission
+
+
+class ProjectMember(SQLModel, table=True):
+    """People assigned to a project — limits what site engineers / sales can see."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id", index=True)
+    project_id: int = Field(foreign_key="project.id", index=True)
+    person_id: int = Field(foreign_key="person.id", index=True)
+
+
+class ApprovalAction(str, Enum):
+    prepare = "prepare"
+    review = "review"
+    approve = "approve"
+    pay = "pay"
+
+
+ACTION_LABELS = {
+    ApprovalAction.prepare: "يجهز / يثبت",
+    ApprovalAction.review: "يراجع / يتحقق",
+    ApprovalAction.approve: "يعتمد",
+    ApprovalAction.pay: "ينفذ الصرف",
+}
+
+
+class ApprovalRule(SQLModel, table=True):
+    """Approval Matrix: for each business process, who does each step, in order.
+
+    A step belongs to a specific person if person_id is set, otherwise to anyone with `role`.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id", index=True)
+    process: str  # quotation / contractor_claim / progress / purchase / payroll
+    step: int
+    action: ApprovalAction
+    role: Role
+    person_id: Optional[int] = Field(default=None, foreign_key="person.id")
+    note: str = ""
+
+
+class RequestStatus(str, Enum):
+    open = "open"
+    done = "done"
+    rejected = "rejected"
+
+
+class ApprovalRequest(SQLModel, table=True):
+    """One contractor claim or one final quotation moving through its approval chain.
+
+    The content never changes after submission: a wrong request is rejected and a new one is made,
+    so what was approved is always exactly what was paid.
+    """
+
+    __table_args__ = (UniqueConstraint("company_id", "code"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id", index=True)
+    code: str = Field(index=True)  # REQ-0001
+    process: str = Field(index=True)
+    project_id: int = Field(foreign_key="project.id", index=True)
+    title: str
+    party: Optional[str] = None  # contractor name, for contractor_claim
+    amount: float  # EGP
+    step: int  # the step waiting to be done; the last step's number once finished
+    status: RequestStatus = RequestStatus.open
+    is_demo: bool = False
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class ApprovalEvent(SQLModel, table=True):
+    """Who did which step of a request, when, and why (never edited or deleted)."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    company_id: int = Field(foreign_key="company.id", index=True)
+    request_id: int = Field(foreign_key="approvalrequest.id", index=True)
+    step: int
+    action: ApprovalAction
+    person_id: int = Field(foreign_key="person.id")
+    accepted: bool = True
+    note: str = ""
+    at: datetime = Field(default_factory=utcnow)

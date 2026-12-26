@@ -42,7 +42,7 @@ form.inline select { margin: 0; }
 table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
 th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: start; }
 th { background: #f9fafb; color: var(--muted); font-weight: 600; }
-code { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 13px; direction: ltr; display: inline-block; }
+code { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 13px; direction: ltr; display: inline-block; white-space: nowrap; }
 .tag { background: #fff7e6; color: #9a6700; border: 1px solid #f5d38b; font-size: 11px; padding: 0 6px; border-radius: 10px; }
 .pill { padding: 2px 10px; border-radius: 12px; font-size: 12px; color: #fff; background: var(--pre); }
 .pill.post { background: var(--post); }
@@ -51,3 +51,34 @@ dt { color: var(--muted); }
 dd { margin: 0; }
 .timeline { padding-inline-start: 18px; font-size: 13px; color: var(--muted); }
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+/* Section 2 */
+.who { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
+.who a { color: #fff; }
+.who small { color: #cfd8e3; }
+.who form { margin: 0; }
+button.link { background: none; color: inherit; padding: 2px 6px; font-weight: 400; text-decoration: underline; }
+.topbar button.link { color: #cfd8e3; }
+.tag.green { background: #ecfdf3; color: #067647; border-color: #abefc6; }
+.tag.red { background: #fef3f2; color: var(--warn); border-color: #fecdca; }
+.tag.gray { background: #f2f4f7; color: var(--muted); border-color: var(--line); }
+tr.off td { opacity: .55; }
+.ok { background: #ecfdf3; border: 1px solid #abefc6; color: #067647; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }
+.narrow { max-width: 420px; margin: 40px auto; }
+.team { padding-inline-start: 18px; }
+.team li { margin-bottom: 4px; }
+form.mini { display: inline; }
+.matrix { overflow-x: auto; }
+.matrix th, .matrix td { text-align: center; white-space: nowrap; }
+.matrix td:first-child, .matrix th:first-child { text-align: start; white-space: normal; }
+.matrix input[type=checkbox] { width: 18px; height: 18px; display: inline; margin: 0; }
+.approvals td form { display: flex; gap: 6px; align-items: center; }
+.approvals select { margin: 0; min-width: 120px; }
+.banner { background: #fff7e6; border: 1px solid #f5d38b; color: #7a5200; padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-size: 14px; }
+h3 { font-size: 16px; margin: 16px 0 8px; }
+.scroll { overflow-x: auto; }
+.badge { background: var(--gold); color: var(--brand); border-radius: 10px; padding: 0 7px; font-size: 12px; font-weight: 700; }
+button.danger { background: #fff; color: var(--warn); border: 1px solid #fecdca; }
+button.danger:hover { background: #fef3f2; }
+.chain { padding-inline-start: 18px; }
+.chain li { margin-bottom: 8px; }
+.chain li.waiting { font-weight: 600; }

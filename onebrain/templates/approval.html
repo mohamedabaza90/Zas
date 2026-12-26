@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ r.code }} — ZAS OneBrain{% endblock %}
+{% block content %}
+<h1><code>{{ r.code }}</code> {{ PROCESS_LABELS[r.process] }}
+  <span class="tag {{ {'open': '', 'done': 'green', 'rejected': 'red'}[r.status.value] }}">{{ label }}</span>
+  {% if r.is_demo %}<span class="tag">تجريبي</span>{% endif %}</h1>
+<div class="grid2">
+<div class="box">
+  <h2>بيانات الطلب</h2>
+  <dl>
+    <dt>المشروع</dt><dd><a href="/projects/{{ project.id }}"><code>{{ project.code }}</code> {{ project.name }}</a></dd>
+    <dt>البيان</dt><dd>{{ r.title }}</dd>
+    {% if r.party %}<dt>المقاول</dt><dd>{{ r.party }}</dd>{% endif %}
+    <dt>المبلغ</dt><dd><b>{{ '{:,.2f}'.format(r.amount) }} جنيه</b></dd>
+  </dl>
+  {% if r.process == 'contractor_claim' %}<p class="hint">النظام بيسجل الصرف بس، ومبيحولش فلوس.</p>{% endif %}
+</div>
+<div class="box">
+  <h2>مسار الاعتماد</h2>
+  <ol class="chain">
+    {% for rule in rules %}
+    {% set done = events.get(rule.step) %}
+    <li class="{{ 'waiting' if not done and r.status.value == 'open' and rule.step == r.step }}">
+      <b>{{ ACTION_LABELS[rule.action] }}</b> ({{ ROLE_LABELS[rule.role] }}):
+      {% if done %}
+        {{ '✅' if done[0].accepted else '❌ رفض —' }} {{ done[1].name }} — {{ done[0].at.strftime('%Y-%m-%d %H:%M') }} UTC
+        {% if done[0].note %}<br><span class="hint">«{{ done[0].note }}»</span>{% endif %}
+      {% elif r.status.value == 'open' and rule.step == r.step %}
+        ⏳ {{ next_people|map(attribute='name')|join(' أو ') if next_people else 'مفيش حد يقدر يعمل الخطوة دي — لازم الإدارة تحدد مسؤول من شاشة الصلاحيات' }}
+      {% else %}—{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if not blocked %}
+  <form method="post">
+    <input type="hidden" name="step" value="{{ r.step }}">
+    <label>ملاحظات (لازم تكتب السبب لو هترفض)<textarea name="note"></textarea></label>
+    <button name="decision" value="accept">{{ 'تسجيل إن الصرف تم' if waiting_rule.action.value == 'pay' else 'اعتماد' }}</button>
+    <button name="decision" value="reject" class="danger">رفض</button>
+  </form>
+  {% elif r.status.value == 'open' %}<p class="hint">{{ blocked }}.</p>{% endif %}
+</div>
+</div>
+{% endblock %}

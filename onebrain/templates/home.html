@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ company.name }} — لوحة الأساس</h1>
+<h1>أهلًا {{ me.name }}</h1>
+{% if inbox %}
+<h2>مطلوب منك ({{ inbox|length }})</h2>
+{% with rows = inbox %}{% include "_requests.html" %}{% endwith %}
+{% endif %}
 <p class="lead">أدخل المعلومة مرة واحدة ← كل قسم يستفيد منها. كل مشروع له <b>رقم موحد</b> بيربط العميل والمعاينة والتسعير والتنفيذ والحسابات.</p>
 
 <section class="cards">
   <div class="card"><div class="num">{{ counts.projects }}</div><div>مشروع</div></div>
   <div class="card"><div class="num">{{ counts.active }}</div><div>مشروع بعد التعاقد</div></div>
-  <div class="card"><div class="num">{{ counts.clients }}</div><div>عميل</div></div>
-  <div class="card"><div class="num">{{ counts.people }}</div><div>موظف</div></div>
+  {% if P.view_clients in perms %}<div class="card"><div class="num">{{ counts.clients }}</div><div>عميل</div></div>{% endif %}
+  {% if P.view_people in perms %}<div class="card"><div class="num">{{ counts.people }}</div><div>موظف</div></div>{% endif %}
 </section>
 
 <h2>رحلة المشروع (10 مراحل)</h2>
@@ -21,6 +25,7 @@
 </div>
 <p class="hint">الأزرق = قبل التعاقد (استفسار، معاينة، تسعير) — الأخضر = بعد التعاقد (تنفيذ، مشتريات، مستخلصات).</p>
 
+{% if P.view_audit in perms %}
 <h2>آخر التغييرات</h2>
 <table>
   <tr><th>الوقت</th><th>مين</th><th>إيه اللي حصل</th></tr>
@@ -28,4 +33,5 @@
   <tr><td>{{ r.at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ r.actor }}</td><td>{{ r.details }}</td></tr>
   {% else %}<tr><td colspan="3">لا يوجد</td></tr>{% endfor %}
 </table>
+{% endif %}
 {% endblock %}
