@@ -62,7 +62,7 @@ for p in P:
     if not L: continue
     T=[T[0]+pl,T[1]+ac,T[2]+len(L)];tn=re.sub(r'[\\/*?:\[\]]',' ',p['name'])[:28];b0=tn;z=2
     while tn in used: tn=f'{b0} {z}';z+=1
-    used.add(tn);s=sh(tn,[10,46,11,10,12,15,10,14,14,15,11,10,15,15,10,12,12,10,12,12,16,26,28,20]);title(s,f"{p['name']}، {p['client'] or ''}");head(s,3,['كود البند','البند','الوحدة','الكمية المخططة','سعر الوحدة','Planned','الكمية الفعلية','خامات فعلي','مصنعيات فعلي','Actual','نسبة الإنجاز','تم','ETC','EAC','أيام مخطط','البدء المخطط','الانتهاء المخطط','أيام فعلي','البدء الفعلي','الانتهاء الفعلي','فرق الانتهاء (يوم)','سبب التأخير','ملاحظات','الفراغ']);k=4;sm=[0]*4
+    used.add(tn);s=sh(tn,[10,46,11,10,12,15,10,14,14,15,11,10,15,15,10,12,12,10,12,12,16,26,28,20,13,13]);title(s,f"{p['name']}، {p['client'] or ''}");head(s,3,['كود البند','البند','الوحدة','الكمية المخططة','سعر الوحدة','Planned','الكمية الفعلية','خامات فعلي','مصنعيات فعلي','Actual','نسبة الإنجاز','تم','ETC','EAC','أيام مخطط','البدء المخطط','الانتهاء المخطط','أيام فعلي','البدء الفعلي','الانتهاء الفعلي','فرق الانتهاء (يوم)','سبب التأخير','ملاحظات','الفراغ','البدء الأصلي','الانتهاء الأصلي']);k=4;sm=[0]*4
     for c in [c for c in g('chapters') if c['project_id']==p['id']]:
         C=[i for i in L if i['chapter_id']==c['id']]
         if not C: continue
@@ -72,11 +72,11 @@ for p in P:
             ex,ca=i['extra'],i['cancelled'];pl=None if ex else i['qty']*i['rate'];a=None if i['act_mat'] is None and i['act_lab'] is None else (i['act_mat'] or 0)+(i['act_lab'] or 0);e,h=i['est_etc'],i['est_eac']
             if ex or ca: e=h=None
             else:
-                if h is None: h=e+(a or 0) if e is not None else pl
-                if e is None: e=h-(a or 0)
+                if h is None: h=e+(a or 0) if e is not None else max(pl,a or 0)
+                if e is None: e=max(0,h-(a or 0))
             no=' | '.join(x for x in[i['boq_note'],i['note']] if x) or None
             pe,ae=i['plan_end'],i.get('act_end');dy=lambda x:D.date.fromisoformat(x);NOW=dy(stamp[:10]);dl=None if ca or not pe else (dy(ae)-dy(pe)).days if ae else None if (i['progress'] or 0)>=100 or i['done'] else (NOW-dy(pe)).days if NOW>dy(pe) else None
-            row=[i['code'],(i['descr'] or '')+('\n(خارج المقايسة)' if ex else '\n(ملغي)' if ca else ''),i['unit'],None if ex else i['qty'],None if ex else i['rate'],pl,i['act_qty'],i['act_mat'],i['act_lab'],a,None if i['progress'] is None else i['progress']/100,{True:'تم',False:'ما تمش'}.get(i['done']),e,h,i['plan_days'],i['plan_start'],i['plan_end'],i.get('act_days'),i.get('act_start'),i.get('act_end'),dl,i.get('delay_why'),no,i['room']]
+            row=[i['code'],(i['descr'] or '')+('\n(خارج المقايسة)' if ex else '\n(ملغي)' if ca else ''),i['unit'],None if ex else i['qty'],None if ex else i['rate'],pl,i['act_qty'],i['act_mat'],i['act_lab'],a,None if i['progress'] is None else i['progress']/100,{True:'تم',False:'ما تمش'}.get(i['done']),e,h,i['plan_days'],i['plan_start'],i['plan_end'],i.get('act_days'),i.get('act_start'),i.get('act_end'),dl,i.get('delay_why'),no,i['room'],i.get('base_s'),i.get('base_e')]
             hot={7:not ex and i['act_qty'] is not None and i['act_qty']>i['qty'],10:a is not None and pl is not None and a>pl+.005,21:dl is not None and dl>0}
             for q,v in enumerate(row,1): put(s,k,q,v,bool(hot.get(q)),RED if hot.get(q) else None,nf={4:Q,5:N,6:N,7:Q,8:N,9:N,10:N,11:'0%',13:N,14:N}.get(q),al='right' if q in(2,22,23) else 'center')
             s.row_dimensions[k].height=min(400,max(18,14*max(sum(max(1,-(-len(x)//48)) for x in row[1].split('\n')),-(-len(no or '')//26))+4));k+=1
