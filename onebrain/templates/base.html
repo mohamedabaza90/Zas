@@ -11,19 +11,27 @@
 <body>
 <header class="topbar">
   <a class="brand" href="/"><span class="logo">ZAS</span> OneBrain</a>
+  {% if me %}
   <nav>
     {% set here = request.url.path %}
     <a href="/" class="{{ 'on' if here == '/' }}">الرئيسية</a>
-    <a href="/projects" class="{{ 'on' if here.startswith('/projects') }}">المشروعات</a>
-    <a href="/clients" class="{{ 'on' if here.startswith('/clients') }}">العملاء</a>
-    <a href="/people" class="{{ 'on' if here.startswith('/people') }}">الموظفين</a>
-    <a href="/audit" class="{{ 'on' if here.startswith('/audit') }}">سجل التغييرات</a>
+    {% if P.view_all_projects in perms or P.view_assigned_projects in perms %}<a href="/projects" class="{{ 'on' if here.startswith('/projects') }}">المشروعات</a>{% endif %}
+    <a href="/approvals" class="{{ 'on' if here.startswith('/approvals') }}">الاعتمادات{% if inbox_count %} <span class="badge">{{ inbox_count }}</span>{% endif %}</a>
+    {% if P.view_clients in perms %}<a href="/clients" class="{{ 'on' if here.startswith('/clients') }}">العملاء</a>{% endif %}
+    {% if P.view_people in perms or P.manage_users in perms %}<a href="/people" class="{{ 'on' if here.startswith('/people') }}">الموظفين</a>{% endif %}
+    {% if P.view_audit in perms %}<a href="/audit" class="{{ 'on' if here.startswith('/audit') }}">سجل التغييرات</a>{% endif %}
+    {% if P.manage_permissions in perms %}<a href="/permissions" class="{{ 'on' if here.startswith('/permissions') }}">الصلاحيات</a>{% endif %}
   </nav>
+  <div class="who">
+    <a href="/account">👤 {{ me.name }} <small>({{ ROLE_LABELS[me.role] }})</small></a>
+    <form method="post" action="/logout"><button class="link">خروج</button></form>
+  </div>
+  {% endif %}
 </header>
 <main class="wrap">
   {% if error %}<div class="alert">⚠️ {{ error }}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer class="foot">ZAS OneBrain — القسم 1: الأساس (قاعدة البيانات الموحدة). أي سجل عليه علامة «تجريبي» ليس بيانات حقيقية.</footer>
+<footer class="foot">ZAS OneBrain — أي سجل عليه علامة «تجريبي» ليس بيانات حقيقية.</footer>
 </body>
 </html>

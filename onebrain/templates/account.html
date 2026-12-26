@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}حسابي — ZAS OneBrain{% endblock %}
+{% block content %}
+<h1>حسابي</h1>
+{% if saved %}<div class="ok">اتغيرت كلمة السر.</div>{% endif %}
+<div class="grid2">
+<form method="post" class="box">
+  <h2>تغيير كلمة السر</h2>
+  <label>كلمة السر الحالية<input name="old" type="password" autocomplete="current-password" dir="ltr" required></label>
+  <label>كلمة السر الجديدة (8 على الأقل)<input name="new" type="password" minlength="8" autocomplete="new-password" dir="ltr" required></label>
+  <label>الجديدة تاني<input name="new2" type="password" minlength="8" autocomplete="new-password" dir="ltr" required></label>
+  <button>حفظ</button>
+</form>
+<div class="box">
+  <h2>صلاحياتي ({{ ROLE_LABELS[me.role] }})</h2>
+  <ul>{% for p in my_perms %}<li>{{ PERMISSION_LABELS[p] }}</li>{% else %}<li>لا يوجد</li>{% endfor %}</ul>
+</div>
+</div>
+{% endblock %}

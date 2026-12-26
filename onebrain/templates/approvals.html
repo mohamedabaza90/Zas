@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}الاعتمادات — ZAS OneBrain{% endblock %}
+{% block content %}
+<h1>الاعتمادات</h1>
+<div class="{{ 'grid2' if startable }}">
+{% if startable %}
+<form method="post" class="box">
+  <h2>تجهيز طلب جديد</h2>
+  <label>نوع الطلب *
+    <select name="process" required>
+      {% for x in startable %}<option value="{{ x }}" {{ 'selected' if form.process == x }}>{{ PROCESS_LABELS[x] }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>المشروع *
+    <select name="project_id" required>
+      <option value="">— اختار —</option>
+      {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if form.project_id == p.id|string }}>{{ p.code }} — {{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>البيان *<input name="title" value="{{ form.title }}" required placeholder="مثال: مستخلص 2 — أعمال المحارة"></label>
+  {% if 'contractor_claim' in startable %}<label>اسم المقاول (للمستخلص بس)<input name="party" value="{{ form.party }}"></label>{% endif %}
+  <label>المبلغ بالجنيه *<input name="amount" value="{{ form.amount }}" inputmode="decimal" required></label>
+  <label>ملاحظات<textarea name="note">{{ form.note }}</textarea></label>
+  <button>إرسال للاعتماد</button>
+  <p class="hint">بعد الإرسال الطلب مبيتعدلش. لو فيه غلط، بيترفض وتعمل واحد جديد.</p>
+</form>
+{% endif %}
+<div>
+  <h2>مطلوب منك</h2>
+  {% if inbox %}{% with rows = inbox %}{% include "_requests.html" %}{% endwith %}{% else %}<p class="hint">مفيش حاجة مستنياك.</p>{% endif %}
+  {% if rest %}
+  <h2>باقي الطلبات</h2>
+  {% with rows = rest %}{% include "_requests.html" %}{% endwith %}
+  {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -2,7 +2,8 @@
 {% block title %}الموظفين — ZAS OneBrain{% endblock %}
 {% block content %}
 <h1>الموظفين</h1>
-<div class="grid2">
+<div class="{{ 'grid2' if P.manage_users in perms }}">
+{% if P.manage_users in perms %}
 <form method="post" class="box">
   <h2>إضافة موظف</h2>
   <label>الاسم *<input name="name" value="{{ form.name }}" required></label>
@@ -14,14 +15,19 @@
   </label>
   <label>الموبايل<input name="phone" value="{{ form.phone }}" inputmode="tel"></label>
   <button>حفظ</button>
+  <p class="hint">بعد الحفظ، اضغط على اسم الموظف عشان تعمله اسم دخول وكلمة سر.</p>
 </form>
+{% endif %}
 <div>
 <table>
-  <tr><th>الكود</th><th>الاسم</th><th>الإدارة</th><th>الموبايل</th></tr>
+  <tr><th>الكود</th><th>الاسم</th><th>الإدارة</th><th>الموبايل</th><th>دخول النظام</th></tr>
   {% for p in rows %}
-  <tr><td><code>{{ p.code }}</code></td><td>{{ p.name }} {% if p.is_demo %}<span class="tag">تجريبي</span>{% endif %}</td>
-      <td>{{ ROLE_LABELS[p.role] }}</td><td>{{ p.phone or '—' }}</td></tr>
-  {% else %}<tr><td colspan="4">لا يوجد موظفين</td></tr>{% endfor %}
+  <tr class="{{ 'off' if not p.active }}"><td><code>{{ p.code }}</code></td>
+      <td>{% if P.manage_users in perms %}<a href="/people/{{ p.id }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}
+          {% if p.is_demo %}<span class="tag">تجريبي</span>{% endif %}</td>
+      <td>{{ ROLE_LABELS[p.role] }}</td><td>{{ p.phone or '—' }}</td>
+      <td>{% if not p.active %}<span class="tag red">موقوف</span>{% elif p.password_hash %}<span class="tag green">مفعل — {{ p.username }}</span>{% else %}<span class="tag gray">بدون حساب</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5">لا يوجد موظفين</td></tr>{% endfor %}
 </table>
 </div>
 </div>

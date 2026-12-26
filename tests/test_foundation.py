@@ -20,7 +20,9 @@ def s():
 
 @pytest.fixture
 def client(tmp_path):
-    return TestClient(create_app(f"sqlite:///{tmp_path / 't.db'}", seed=True))
+    c = TestClient(create_app(f"sqlite:///{tmp_path / 't.db'}", seed=True))
+    c.post("/setup", data={"name": "المدير", "username": "ceo", "password": "ceo-pass-1", "password2": "ceo-pass-1"})
+    return c
 
 
 def test_master_ids_are_sequential(s):

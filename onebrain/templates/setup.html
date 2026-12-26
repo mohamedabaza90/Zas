@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}أول تشغيل — ZAS OneBrain{% endblock %}
+{% block content %}
+<form method="post" class="box narrow">
+  <h1>أول تشغيل: حساب المدير التنفيذي</h1>
+  <p class="hint">ده الحساب اللي بيشوف كل حاجة وبيعمل حسابات باقي الموظفين. الصفحة دي بتظهر مرة واحدة بس.</p>
+  <label>اسمك<input name="name" value="{{ form.name }}" required></label>
+  <label>اسم الدخول (بالإنجليزي)<input name="username" value="{{ form.username }}" autocomplete="username" dir="ltr" required></label>
+  <label>كلمة السر (8 على الأقل)<input name="password" type="password" minlength="8" autocomplete="new-password" dir="ltr" required></label>
+  <label>كلمة السر تاني<input name="password2" type="password" minlength="8" autocomplete="new-password" dir="ltr" required></label>
+  <button>ابدأ</button>
+</form>
+{% endblock %}

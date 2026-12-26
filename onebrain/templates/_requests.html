@@ -1,0 +1,13 @@
+<div class="scroll">
+<table>
+  <tr><th>الطلب</th><th>النوع</th>{% if not hide_project %}<th>المشروع</th>{% endif %}<th>البيان</th><th>المبلغ</th><th>الحالة</th></tr>
+  {% for x in rows %}
+  <tr><td><a href="/approvals/{{ x.r.id }}"><code>{{ x.r.code }}</code></a></td>
+      <td>{{ PROCESS_LABELS[x.r.process] }}</td>
+      {% if not hide_project %}<td>{{ x.project.name }}</td>{% endif %}
+      <td>{{ x.r.title }}{% if x.r.party %} — {{ x.r.party }}{% endif %} {% if x.r.is_demo %}<span class="tag">تجريبي</span>{% endif %}</td>
+      <td>{{ '{:,.2f}'.format(x.r.amount) }} ج</td>
+      <td><span class="tag {{ {'open': '', 'done': 'green', 'rejected': 'red'}[x.r.status.value] }}">{{ x.label }}</span></td></tr>
+  {% endfor %}
+</table>
+</div>
