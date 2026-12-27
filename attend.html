@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZAS | الحضور والانصراف</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101719"><meta name="referrer" content="strict-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&display=swap"><link rel="stylesheet" href="attend/leaflet/leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101719);--ink:light-dark(#101719,#eef0ed);--mut:light-dark(#566062,#a3adae);--line:light-dark(#d9dcd7,#2f3a3d);--pan:light-dark(#eff0ec,#1a2326);--fill:light-dark(#101719,#e4e7e3);--hot:light-dark(#b3301a,#ff9d86);--ok:light-dark(#1d6b45,#7fd0a3);--gold:#a88a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol{margin:0}h1,h2,h3{font-weight:600;line-height:1.35}h1{font-size:24px}h2{font-size:20px}h3{font-size:17px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #5c94c9;outline-offset:2px}
+header{background:#101719;color:#fff;border-bottom:3px solid var(--gold);padding:16px}header>div,main{max-width:1080px;margin:auto}header small{color:#b9c2c2}
+header>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+main{padding:22px 16px 80px;display:grid;gap:26px}.nar{max-width:520px;width:100%;margin-inline:auto;display:grid;gap:22px}
+section{display:grid;gap:12px}.s{font-size:14px;color:var(--mut)}.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}.hot{color:var(--hot)}.ok{color:var(--ok)}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:6px 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-decoration:none}.b.p{background:var(--fill);color:var(--bg);border-color:var(--fill)}.b:disabled{opacity:.55;cursor:wait}
+header .b{background:none;color:#fff;border-color:#3c494c}
+.go{width:100%;min-height:92px;border:0;border-radius:14px;font-size:26px;font-weight:600;background:#1d6b45;color:#fff}.go.x{background:#a3311c}.go:disabled{opacity:.55;cursor:wait}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.pan{background:var(--pan);border-radius:10px;padding:16px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px}input,select{min-height:46px;width:100%;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pick{display:grid;gap:8px;border:0;padding:0;margin:0}.pick legend{padding:0 0 8px;font-weight:500}.pick label{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px}.pick input{width:22px;min-height:22px;height:22px;flex:none;accent-color:#1d6b45}.pick label:has(:checked){border-color:#1d6b45;background:var(--pan)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big{font-size:32px;font-weight:600;line-height:1.2}
+.it{border-top:1px solid var(--line);padding-block:14px;display:grid;gap:4px}.it:last-child{border-bottom:1px solid var(--line)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}.nums div{display:grid}.nums b{font-size:22px;font-weight:600;line-height:1.3}
+.map{height:360px;border-radius:10px;background:var(--pan);z-index:0}.tl{list-style:none;padding:0}.tl li{display:grid;grid-template-columns:118px 1fr;gap:12px;padding-block:9px;border-top:1px solid var(--line)}
+ol.st{padding-inline-start:22px;display:grid;gap:10px}a{color:inherit}
+#toast{position:fixed;inset-inline:16px;bottom:18px;margin:auto;width:fit-content;max-width:520px;background:var(--fill);color:var(--bg);padding:12px 20px;border-radius:8px;z-index:9}#toast:empty{display:none}
+</style></head><body>
+<header><div><div><small>ZAS Innovation</small><h1>الحضور والانصراف</h1><small id="me"></small></div><button class="b" id="out" hidden>خروج</button></div></header>
+<main id="main"><p>بفتح الصفحة…</p></main><div id="toast" role="status"></div>
+<script src="config.js"></script><script src="supabase.js"></script><script src="attend/leaflet/leaflet.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),main=$('main');
+const sb=supabase.createClient(CFG.url,CFG.key),TZ='Africa/Cairo',ROAM='-';
+const APP={and:'https://play.google.com/store/apps/details?id=org.traccar.client',ios:'https://apps.apple.com/app/traccar-client/id843156974'};
+let S=null,pick=null,link='',day='',open=null,tick=0;
+const T=t=>`<span class="n">${E(new Date(t).toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}))}</span>`;
+const N=x=>`<span class="n">${E((+x||0).toLocaleString('en-US'))}</span>`;
+const H=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60);return h?`${N(h)} س ${N(m%60)} د`:`${N(m)} دقيقة`};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+const gm=(a,b)=>`https://www.google.com/maps?q=${+a},${+b}`;
+const WH={in:'<span class="ok">جوه الموقع</span>',out:'<span class="hot">بره الموقع</span>',unsure:'<span class="hot">الدقة ضعيفة، مش مؤكد</span>'};
+const where=(w,d)=>w?`${WH[w]}${w==='in'?'':`، على بعد ${N(d)} متر`}`:'';
+function say(t){$('toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('toast').textContent='',6000)}
+const msg=e=>/[\u0600-\u06ff]/.test(e?.message||'')?e.message:'ما اتسجلش. راجع الإنترنت وجرّب تاني.';
+async function rpc(k,p={}){const{data,error}=await sb.rpc('pva_att',{p_kind:k,p});if(error)throw error;return data}
+
+// The best reading within 12 seconds, or at once when it is good enough. Location is read only when the person presses a button.
+const spot=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('المتصفح ده مش بيدعم تحديد المكان'));let best=null;
+ const end=e=>{navigator.geolocation.clearWatch(w);clearTimeout(t);best?ok({lat:best.latitude,lng:best.longitude,acc:best.accuracy}):no(e||new Error('المكان ما اتحددش. شغّل الـ GPS واطلع في مكان مفتوح'))};
+ const t=setTimeout(end,12000),w=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.accuracy)best=p.coords;if(best.accuracy<=20)end()},
+  e=>{if(e.code===1)end(new Error('إذن الموقع مقفول. افتحه من إعدادات المتصفح للصفحة دي وجرّب تاني'))},{enableHighAccuracy:true,maximumAge:0,timeout:12000})});
+async function act(b,f,done){const t=b.textContent;b.disabled=true;try{await f(b);if(done)say(done)}catch(e){say(msg(e))}finally{if(b.isConnected){b.disabled=false;b.textContent=t}}}
+const at=async(b,k,p,done)=>act(b,async()=>{b.textContent='بحدد مكانك…';const g=await spot();b.textContent='بسجل…';S=await rpc(k,{...p,...g});draw()},done);
+
+function gate(m=''){$('out').hidden=true;$('me').textContent='';main.innerHTML=`<form class="nar" id="login"><h2>ادخل بحسابك</h2><p class="s">نفس الإيميل وكلمة السر بتوع Plan vs Actual. لو أول مرة، <a href="./">فعّل حسابك من هنا</a> وارجع.</p>
+ <label>الإيميل<input id="le" type="email" autocomplete="username" dir="ltr" required></label><label>كلمة السر<input id="lp" type="password" autocomplete="current-password" dir="ltr" required></label><p class="hot" role="alert">${E(m)}</p><button class="b p">دخول</button></form>`}
+
+const consent=()=>`<div class="nar"><h2>قبل ما تبدأ</h2><div class="pan"><p><b>إيه اللي بيتسجل؟</b> مكانك ووقتك لما تدوس «حضور» و«انصراف».</p>
+ <p><b>ولو ربطت تطبيق التتبع؟</b> بيتسجل خط سيرك ووقفاتك من الحضور للانصراف بس. أي مكان قبل الحضور أو بعد الانصراف مش بيتحفظ.</p>
+ <p><b>مين بيشوفه؟</b> الإدارة، وإنت بتشوف يومك.</p></div><button class="b p" data-a="consent">موافق، كمّل</button></div>`;
+
+function setup(x){if(x.st==='ok')return '';if(x.st==='wait')return `<div class="pan"><p><b>لوكيشن ${E(x.n)} مستني اعتماد الإدارة.</b></p><p class="s">سجل حضورك عادي، والبعد عن الموقع هيتحسب بعد الاعتماد.</p>${x.mine?`<button class="b" data-a="redo">سجلته غلط؟ سجله تاني</button>`:''}</div>`;return form(x)}
+const form=x=>`<form class="pan" id="site"><h3>أول مرة في ${E(x.n)}؟ سجل لوكيشن الموقع</h3><p class="s">اقف في نص الموقع نفسه واكتب مواعيد الشغل. بيتعمل مرة واحدة، والإدارة بتعتمده.</p><div class="two"><label>ميعاد الحضور<input id="ss" type="time" value="${E(x.s||'')}" required></label><label>ميعاد الانصراف<input id="se" type="time" value="${E(x.e||'')}" required></label></div><button class="b p">سجل إن ده مكان الموقع</button></form>`;
+
+function track(){const o=S.open,l=o?.track?.last,fresh=l&&Date.now()-new Date(l)<25*6e4;
+ if(!S.linked)return `<details class="pan" id="tr"><summary>شغلك فيه حركة كتير؟ اربط تطبيق التتبع</summary><p class="s">مجاني، ومرة واحدة. ينفع أندرويد وآيفون.</p><ol class="st"><li>نزّل Traccar Client: <a href="${APP.and}">أندرويد</a> أو <a href="${APP.ios}">آيفون</a></li><li>${link?`<a class="b p" href="${E(link)}">افتح التطبيق واربطه</a>`:'<button class="b" data-a="link">جهّز الربط</button>'}</li><li>في التطبيق دوس OK، وشغّل Continuous tracking، واختار إذن الموقع «طول الوقت» (Always).</li></ol></details>`;
+ return `<div class="pan" id="tr"><h3>تطبيق التتبع</h3><p>${!o?'مربوط. بيتسجل من الحضور للانصراف بس.':fresh?`<span class="ok">شغال</span>، آخر نقطة ${T(l)}`:`<span class="hot">مفيش إشارة${l?` من ${T(l)}`:' لسه'}</span>. افتح التطبيق واتأكد إن Continuous tracking شغال.`}</p>${link?`<a class="b p" href="${E(link)}">افتح التطبيق واربطه</a><p class="s">في التطبيق دوس OK، وشغّل Continuous tracking، واختار إذن الموقع «طول الوقت» (Always).</p>`:''}<div class="row"><button class="b" data-a="link">اربط موبايل تاني</button><button class="b" data-a="unlink">الغي الربط</button></div></div>`}
+
+const line=r=>`<div class="it"><b>${E(r.site||'جولة بره المواقع')}</b><p>حضور ${T(r.in)} ${where(r.inw,r.ind)}</p>${r.out?`<p>انصراف ${T(r.out)} ${where(r.outw,r.outd)}، المدة ${H(r.min)}</p>`:''}<div><button class="b" data-a="track" data-id="${r.id}">${open===r.id?'اقفل التفاصيل':'تفاصيل اليوم'}</button></div><div id="t${r.id}"></div></div>`;
+function worker(){if(!S.consent)return consent();const o=S.open,xs=S.sites;if(pick===null)pick=xs.length===1?xs[0].pid:xs.length?null:ROAM;const x=xs.find(z=>z.pid===(o?o.pid:pick));
+ return `<div class="nar">${o?`<section><p>مسجل حضور في <b>${E(o.site||'جولة بره المواقع')}</b> من ${T(o.in)}. ${where(o.inw,o.ind)}</p><p class="big" id="clk"></p><button class="go x" data-a="outp">انصراف</button></section>`
+ :`<section>${xs.length?`<fieldset class="pick"><legend>إنت فين دلوقتي؟</legend>${[...xs,{pid:ROAM,n:'جولة، مش في موقع معين'}].map(z=>`<label><input type="radio" name="pk" value="${E(z.pid)}"${pick===z.pid?' checked':''}>${E(z.n)}</label>`).join('')}</fieldset>`:''}<button class="go" data-a="inp"${pick===null?' disabled':''}>حضور</button></section>`}
+ ${x?setup(x):''}${track()}${S.today.length?`<section><h2>يومي</h2><div>${S.today.map(line).join('')}</div></section>`:''}</div>`}
+
+function admin(){const R=S.rows,ppl=[...new Set(R.map(r=>r.uid))];
+ return `${S.wait.length?`<section><h2>مستني اعتمادك</h2>${S.wait.map(z=>`<form class="pan" data-ok="${z.id}"><h3>لوكيشن ${E(z.site)}</h3><p class="s">سجله ${E(z.by)}، بدقة ${N(z.acc)} متر. افتحه على الخريطة واتأكد إنه مكان الموقع.</p><p><a href="${gm(z.lat,z.lng)}" target="_blank" rel="noopener">افتح المكان على الخريطة</a></p>
+  <div class="nums"><label>ميعاد الحضور<input name="s" type="time" value="${E(z.s)}" required></label><label>ميعاد الانصراف<input name="e" type="time" value="${E(z.e)}" required></label><label>المسموح حوالين الموقع (متر)<input name="rad" type="number" min="50" max="2000" value="${+z.rad}" required></label></div><div class="row"><button class="b p">اعتمد</button><button class="b" type="button" data-a="no" data-id="${z.id}">ارفض</button></div></form>`).join('')}</section>`:''}
+ <section><div class="row sp"><h2>سجلوا حضور: ${N(ppl.length)}، ما سجلوش: ${N(S.none.length)}</h2><label>اليوم<input id="dy" type="date" max="${today()}" value="${E(S.day)}"></label></div>
+ <div>${R.map(r=>`<div class="it"><div class="row sp"><h3>${E(r.name)}</h3><b>${H(r.min)}</b></div><p>${E(r.site||'جولة بره المواقع')}</p><p>حضور ${T(r.in)}${r.late>0?` <span class="hot">متأخر ${H(r.late)}</span>`:''} ${where(r.inw,r.ind)}</p>
+  <p>${r.out?`انصراف ${T(r.out)}${r.early>0?` <span class="hot">بدري ${H(r.early)}</span>`:''} ${where(r.outw,r.outd)}`:r.lost?'<span class="hot">ما سجلش انصراف، فالساعات مش مؤكدة</span>':'<span class="ok">لسه في الشغل</span>'}</p>
+  ${r.pid&&!r.inw?'<p class="s">لوكيشن الموقع لسه مش معتمد، فالبعد والتأخير مش محسوبين.</p>':''}<div><button class="b" data-a="track" data-id="${r.id}">${open===r.id?'اقفل التفاصيل':r.track.n?'خط السير والوقفات':'تفاصيل اليوم'}</button></div><div id="t${r.id}"></div></div>`).join('')}</div></section>
+ ${S.none.length?`<section><h2>ما سجلوش</h2><p class="s">ممكن يكون يوم إجازة. الصفحة مش بتعتبره غياب.</p><div>${S.none.map(z=>`<div class="it"><b>${E(z.name)}</b><p class="s">${E(z.sites||'مش مسند لموقع')}${z.on?'':'، <span class="hot">حسابه لسه مش متفعل</span>'}</p></div>`).join('')}</div></section>`:''}
+ ${S.sites.length?`<section><h2>المواقع المعتمدة</h2><div>${S.sites.map(z=>`<div class="it"><div class="row sp"><div><b>${E(z.site)}</b><p class="s">من <span class="n">${E(z.s)}</span> لـ <span class="n">${E(z.e)}</span>، والمسموح ${N(z.rad)} متر، <a href="${gm(z.lat,z.lng)}" target="_blank" rel="noopener">الخريطة</a></p></div><button class="b" data-a="reset" data-id="${z.id}">سجله من جديد</button></div></div>`).join('')}</div></section>`:''}`}
+
+async function detail(id){const box=$('t'+id);if(!box)return;box.innerHTML='<p class="s">بحلل اليوم…</p>';let d;try{d=await rpc('track',{id})}catch(e){box.innerHTML=`<p class="hot">${E(msg(e))}</p>`;return}
+ if(!box.isConnected||open!==id)return;if(!d.n){box.innerHTML='<p class="s">تطبيق التتبع ما بعتش حاجة في المدة دي، فمفيش خط سير ولا وقفات.</p>';return}
+ const ev=[...d.stops.map(x=>({...x,k:1})),...d.gaps].sort((a,b)=>new Date(a.a)-new Date(b.a));
+ box.innerHTML=`<section style="padding-block:10px"><div class="nums"><div><span class="s">وقفات</span><b>${H(d.stop)}</b></div><div><span class="s">حركة</span><b>${H(d.move)}</b></div><div><span class="s">المسافة تقريبًا</span><b>${N(d.km)} كم</b></div><div><span class="s">من غير إشارة</span><b class="${d.gap?'hot':''}">${H(d.gap)}</b></div></div><div class="map" id="m${id}"></div>
+ <ul class="tl">${ev.map(x=>`<li><span class="n">${T(x.a)} - ${T(x.b)}</span><span>${x.k?`وقف ${H(x.min)} ${x.site?`في <b>${E(x.site)}</b>`:`في <a href="${gm(x.lat,x.lng)}" target="_blank" rel="noopener">المكان ده</a>`}${x.quiet?'<br><span class="s">الموبايل ما بعتش مكان في جزء من الوقفة</span>':''}`:`<span class="hot">مفيش إشارة ${H(x.min)}</span>`}</span></li>`).join('')}</ul></section>`;
+ const pts=d.path.map(p=>[+p[0],+p[1]]);drawMap('m'+id,pts,d.stops)}
+function drawMap(id,pts,stops){if(!window.L)return;const m=L.map(id,{scrollWheelZoom:false});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
+ const ln=L.polyline(pts,{color:'#1f5fa8',weight:4}).addTo(m);stops.forEach(s=>L.circleMarker([+s.lat,+s.lng],{radius:8,color:'#fff',weight:2,fillColor:'#a3311c',fillOpacity:1}).bindTooltip(E(s.site||'وقفة')).addTo(m));m.fitBounds(ln.getBounds(),{padding:[24,24],maxZoom:16})}
+
+function clock(){const o=S?.open;if($('clk')&&o)$('clk').innerHTML=H((Date.now()-new Date(o.in))/6e4)}
+function draw(){$('out').hidden=false;$('me').textContent=S.name;main.innerHTML=S.admin?admin():worker();clock();if(open!==null)detail(open)}
+async function load(){S=await rpc('state',day?{day}:{});draw()}
+async function enter(){const{data}=await sb.auth.getSession();if(!data.session)return gate();try{await load()}catch(e){if(e?.code==='28000')return gate('الحساب ده مش مفعّل للحضور.');main.innerHTML=`<div class="nar"><p>${E(msg(e))}</p><button class="b p" data-a="again">جرّب تاني</button></div>`}}
+
+const A={consent:b=>act(b,async()=>{S=await rpc('consent');draw()}),again:()=>enter(),
+ inp:b=>at(b,'in',{pid:pick===ROAM?'':pick},'الحضور اتسجل.'),outp:b=>at(b,'out',{},'الانصراف اتسجل.'),redo:()=>{const x=S.sites.find(z=>z.pid===(S.open?S.open.pid:pick));x.st='none';draw()},
+ link:b=>act(b,async()=>{const{token}=await rpc('link');link='org.traccar.client://config?'+new URLSearchParams({url:CFG.url+'/functions/v1/att-track',id:token,accuracy:'high',interval:120,distance:75,heartbeat:600,stop_detection:true,buffer:true});await load()}),
+ unlink:b=>act(b,async()=>{S=await rpc('unlink');link='';draw()},'الربط اتلغى.'),
+ track:b=>{const i=+b.dataset.id;open=open===i?null:i;draw()},
+ no:b=>act(b,async()=>{S=await rpc('no',{id:+b.dataset.id,day});draw()},'اترفض، والمهندس يقدر يسجله تاني.'),
+ reset:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='أكيد؟ هيتلغي ويتسجل من جديد';return}act(b,async()=>{S=await rpc('reset',{id:+b.dataset.id,day});draw()},'اللوكيشن اتلغى.')}};
+main.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b)});
+main.addEventListener('change',e=>{if(e.target.name==='pk'){pick=e.target.value;draw()}if(e.target.id==='dy'&&e.target.value){day=e.target.value;open=null;load().catch(x=>say(msg(x)))}});
+main.addEventListener('submit',e=>{e.preventDefault();const f=e.target,b=f.querySelector('button.p');
+ if(f.id==='login')return act(b,async()=>{const{error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});if(error)return gate(/Invalid/.test(error.message)?'الإيميل أو كلمة السر مش صحيحة.':'الدخول ما تمش. راجع الإنترنت.');await enter()});
+ if(f.id==='site')return at(b,'site',{pid:S.open?S.open.pid:pick,s:$('ss').value,e:$('se').value},'اللوكيشن اتسجل، ومستني اعتماد الإدارة.');
+ if(f.dataset.ok)act(b,async()=>{S=await rpc('ok',{id:+f.dataset.ok,day,...Object.fromEntries(new FormData(f))});draw()},'الموقع اتعتمد.')});
+$('out').onclick=async()=>{await sb.auth.signOut({scope:'local'}).catch(()=>{});S=null;link='';day='';open=null;pick=null;gate()};
+setInterval(()=>{if(++tick%2===0)clock();if(tick%4===0&&S?.open&&!document.hidden&&open===null&&!document.activeElement?.matches('input'))load().catch(()=>{})},3e4);
+enter();
+}
+</script></body></html>
