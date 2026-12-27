@@ -11,6 +11,8 @@ alter table public.pva_att drop constraint pva_att_project_id_fkey, add constrai
 comment on column public.pva_att.project_id is 'The only project the person is assigned to at check-in, if there is just one. A suggestion for naming a new place, not where they were.';
 
 -- The approved place that holds a point, allowing for up to 100 m of GPS error. Worked out when read, so naming or moving a place corrects past days too.
+-- Working hours belong to the person's role, not to the place: site, technical office and PM use site_start/site_end, everyone else day_start/day_end.
+create or replace function priv.shift(u uuid) returns table(st time,en time) language sql stable set search_path='' as $$ select priv.k(case when f.role in('site','tech','pm') then 'site_start' else 'day_start' end)::time,priv.k(case when f.role in('site','tech','pm') then 'site_end' else 'day_end' end)::time from public.pva_staff f where f.user_id=u and f.role<>'admin' $$;
 create function priv.att_place(la double precision,lo double precision,ac real) returns table(id bigint,name text,starts time,ends time) language sql stable set search_path to '' as $$
  select z.id,coalesce(r.name,z.label),z.starts,z.ends from public.pva_att_sites z left join public.pva_projects r on r.id=z.project_id
  where z.st='ok' and priv.att_m(z.lat,z.lng,la,lo)<=z.radius+least(coalesce(ac,0),100) order by priv.att_m(z.lat,z.lng,la,lo) limit 1 $$;
@@ -49,12 +51,12 @@ end $$;
 create or replace function priv.att_row(s public.pva_att) returns jsonb language sql stable set search_path to '' as $$
  select jsonb_build_object('id',s.id,'uid',s.user_id,'name',s.name,'day',s.day,'in',s.in_at,'out',s.out_at,'fix',s.out_fix,'lost',o.lost,'min',case when not o.lost then round(extract(epoch from priv.att_end(s)-s.in_at)/60) end,
   'site',q.name,'osite',(select z.name from priv.att_place(s.out_lat,s.out_lng,s.out_acc) z),'lat',s.in_lat,'lng',s.in_lng,'acc',round(s.in_acc),'olat',s.out_lat,'olng',s.out_lng,
-  'late',case when q.id is not null and not exists(select 1 from public.pva_att y where y.user_id=s.user_id and y.day=s.day and y.in_at<s.in_at) then greatest(0,floor(extract(epoch from (s.in_at at time zone 'Africa/Cairo')-(s.day+q.starts))/60)) end,
-  'early',case when q.id is not null and s.out_at is not null and not exists(select 1 from public.pva_att y where y.user_id=s.user_id and y.day=s.day and y.in_at>s.in_at)
-   then greatest(0,floor(extract(epoch from (s.day+q.ends+case when q.ends<=q.starts then interval '1 day' else interval '0' end)-(s.out_at at time zone 'Africa/Cairo'))/60)) end,
+  'late',case when h.st is not null and not exists(select 1 from public.pva_att y where y.user_id=s.user_id and y.day=s.day and y.in_at<s.in_at) then greatest(0,floor(extract(epoch from (s.in_at at time zone 'Africa/Cairo')-(s.day+h.st))/60)) end,
+  'early',case when h.st is not null and s.out_at is not null and not exists(select 1 from public.pva_att y where y.user_id=s.user_id and y.day=s.day and y.in_at>s.in_at)
+   then greatest(0,floor(extract(epoch from (s.day+h.en)-(s.out_at at time zone 'Africa/Cairo'))/60)) end,
   'track',(select jsonb_build_object('n',count(*),'last',max(at)) from public.pva_att_points where att_id=s.id),
   'linked',exists(select 1 from public.pva_att_people z where z.user_id=s.user_id and z.token_hash is not null))
- from (select s.out_at is null and s.in_at<now()-interval '14 hours' lost) o left join priv.att_place(s.in_lat,s.in_lng,s.in_acc) q on true $$;
+ from (select s.out_at is null and s.in_at<now()-interval '14 hours' lost) o left join priv.att_place(s.in_lat,s.in_lng,s.in_acc) q on true left join priv.shift(s.user_id) h on true $$;
 
 create or replace function priv.att_report(p_day date default null) returns jsonb language sql stable set search_path to '' as $$
  with q as (select coalesce(p_day,(now() at time zone 'Africa/Cairo')::date) d)
