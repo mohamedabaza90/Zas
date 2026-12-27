@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZAS | الحضور والانصراف</title>
+<title>ميزان | الحضور والانصراف</title>
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101719"><meta name="referrer" content="strict-origin"><link rel="manifest" href="attend.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&display=swap"><link rel="stylesheet" href="attend/leaflet/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&family=Reem+Kufi:wght@600&display=swap"><link rel="stylesheet" href="attend/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101719);--ink:light-dark(#101719,#eef0ed);--mut:light-dark(#566062,#a3adae);--line:light-dark(#d9dcd7,#2f3a3d);--pan:light-dark(#eff0ec,#1a2326);--fill:light-dark(#101719,#e4e7e3);--hot:light-dark(#b3301a,#ff9d86);--ok:light-dark(#1d6b45,#7fd0a3);--gold:#a88a4a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -27,7 +27,7 @@ summary{cursor:pointer}details[open]>summary{margin-bottom:10px}
 .pin{display:inline-grid;place-content:center;width:26px;height:26px;border-radius:50%;background:#a3311c;color:#fff;font-size:14px;line-height:1}a{color:inherit}
 #toast{position:fixed;inset-inline:16px;bottom:18px;margin:auto;width:fit-content;max-width:520px;background:var(--fill);color:var(--bg);padding:12px 20px;border-radius:8px;z-index:9}#toast:empty{display:none}
 </style></head><body>
-<header><div style="flex-wrap:wrap"><div style="flex:1"><small>ZAS Innovation</small><h1>الحضور والانصراف</h1><small id="me"></small></div><a class="b" href="./">الرئيسية</a><button class="b" id="out" hidden>خروج</button></div></header>
+<header><div style="flex-wrap:wrap"><div style="flex:1"><small><b style="font:600 1.25em 'Reem Kufi','Readex Pro',sans-serif;color:#d9bd7c;margin-inline-end:6px">ميزان</b> ZAS Innovation</small><h1>الحضور والانصراف</h1><small id="me"></small></div><a class="b" href="./">الرئيسية</a><button class="b" id="out" hidden>خروج</button></div></header>
 <main id="main"><p>بفتح الصفحة…</p></main><div id="toast" role="status"></div>
 <script src="config.js"></script><script src="supabase.js"></script><script src="attend/leaflet/leaflet.js"></script>
 <script>
@@ -57,7 +57,7 @@ const spot=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Err
 async function act(b,f,done){const t=b.tagName==='SELECT'?null:b.textContent;b.disabled=true;try{await f(b);if(done)say(done)}catch(e){say(msg(e))}finally{if(b.isConnected){b.disabled=false;if(t!==null)b.textContent=t}}}
 const at=async(b,k,p,done)=>act(b,async()=>{b.textContent='بحدد مكانك…';const g=await spot();b.textContent='بسجل…';S=await rpc(k,{...p,...g});draw()},done);
 
-function gate(m=''){$('out').hidden=true;$('me').textContent='';main.innerHTML=`<form class="nar" id="login"><h2>ادخل بحسابك</h2><p class="s">نفس الإيميل وكلمة السر بتوع Plan vs Actual. لو أول مرة، <a href="./">فعّل حسابك من هنا</a> وارجع.</p>
+function gate(m=''){$('out').hidden=true;$('me').textContent='';main.innerHTML=`<form class="nar" id="login"><h2>ادخل بحسابك</h2><p class="s">نفس الإيميل وكلمة السر بتوع ميزان. لو أول مرة، <a href="./">فعّل حسابك من هنا</a> وارجع.</p>
  <label>الإيميل<input id="le" type="email" autocomplete="username" dir="ltr" required></label><label>كلمة السر<input id="lp" type="password" autocomplete="current-password" dir="ltr" required></label><p class="hot" role="alert">${E(m)}</p><button class="b p">دخول</button></form>`}
 
 // The only setup there is: the phone keeps sending its place only through an installed app. Shown on the first day, then only if the phone goes silent.
