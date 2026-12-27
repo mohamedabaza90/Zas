@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZAS Innovation | الحضور والانصراف</title>
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101719"><meta name="referrer" content="strict-origin"><link rel="manifest" href="attend.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>ZAS ONE | الحضور والانصراف</title><script>if(top===self)location.replace("./?t=att");else document.documentElement.className="in"</script>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101719"><meta name="referrer" content="strict-origin"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&family=Reem+Kufi:wght@600&display=swap"><link rel="stylesheet" href="attend/leaflet/leaflet.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101719);--ink:light-dark(#101719,#eef0ed);--mut:light-dark(#566062,#a3adae);--line:light-dark(#d9dcd7,#2f3a3d);--pan:light-dark(#eff0ec,#1a2326);--fill:light-dark(#101719,#e4e7e3);--hot:light-dark(#b3301a,#ff9d86);--ok:light-dark(#1d6b45,#7fd0a3);--gold:#a88a4a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}.in header{display:none}*{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ol{margin:0}h1,h2,h3{font-weight:600;line-height:1.35}h1{font-size:22px}h2{font-size:20px}h3{font-size:17px}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #5c94c9;outline-offset:2px}
@@ -64,7 +64,7 @@ function gate(m=''){$('out').hidden=true;$('me').textContent='';main.innerHTML=`
 function track(){const o=S.open;if(!o)return '';const l=o.last,quiet=Date.now()-new Date(l||o.in)>25*6e4,store=(k,n)=>`<a class="b" href="${APP[k]}"><b class="pin">1</b> نزّل التطبيق${n}</a>`;
  const how='<p class="s">لما يفتح: دوس OK، شغّل Continuous tracking، واختار إذن الموقع «طول الوقت» (Always).</p>';
  if(!S.linked)return `<div class="pan" id="tr"><h3>أول يوم بس: فعّل التتبع</h3><p class="s">بيتعمل مرة واحدة، وبعدها بيشتغل لوحده كل يوم.</p>${OS?store(OS,''):store('and',' أندرويد')+store('ios',' آيفون')}<button class="b p" data-a="link"><b class="pin">2</b> فعّل التتبع</button>${how}</div>`;
- if(link&&!l)return `<div class="pan" id="tr"><h3>كمّل في تطبيق التتبع</h3>${how}<p class="s">ما فتحش؟ <a href="${E(link)}">افتحه من هنا</a>.</p></div>`;
+ if(link&&!l)return `<div class="pan" id="tr"><h3>كمّل في تطبيق التتبع</h3>${how}<p class="s">ما فتحش؟ <a href="${E(link)}" target="_top">افتحه من هنا</a>.</p></div>`;
  return quiet?`<div class="pan" id="tr"><p><b>التتبع واقف${l?` من ${T(l)}`:''}.</b> افتح تطبيق Traccar Client واتأكد إن Continuous tracking شغال.</p><button class="b" data-a="link">غيّرت الموبايل؟ فعّله من جديد</button></div>`:''}
 
 const note='مكانك وخط سيرك بيتسجلوا من الحضور للانصراف بس، والإدارة بتشوفهم.';
@@ -80,7 +80,7 @@ async function pushOn(){if(await Notification.requestPermission()!=='granted')th
  await me('sub',{endpoint:j.endpoint,...j.keys,ua:navigator.userAgent});await load()}
 function driver(){const d=S.driver,store=(k,n)=>`<a class="b" href="${APP[k]}"><b class="pin">1</b> نزّل تطبيق Traccar Client${n}</a>`,quiet=!d.last||Date.now()+skew-new Date(d.last)>36e5;
  if(!d.agreed)return `<div class="nar"><h2>${d.stopped?'التسجيل واقف':'موافقة مرة واحدة'}</h2>${d.stopped?'<p>مفيش حاجة بتتسجل من ساعة ما وقفته. لو عايز ترجّعه، دوس موافق.</p>':''}<div class="pan"><p><b>إيه اللي بيتسجل؟</b> مكانك وخط سيرك ووقفاتك.</p><p><b>إمتى؟</b> ${win(d)}. ${allDay(d)?'يعني <b>مكانك بيتسجل بره وقت الشغل برضه</b>.':'بره الوقت ده مفيش حاجة بتتسجل.'}</p><p><b>مين بيشوفه؟</b> الإدارة بس.</p><p><b>هتعمل إيه كل يوم؟</b> ولا حاجة. بيشتغل لوحده.</p><p><b>تقدر توقفه؟</b> أيوه، من الصفحة دي في أي وقت. والإدارة بتعرف إنك وقفته.</p></div><button class="b p" data-a="agree">موافق</button></div>`;
- const how='<p class="s">لما يفتح: دوس OK، شغّل Continuous tracking، واختار إذن الموقع «طول الوقت» (Always).</p>',again=link?`<p class="s">ما فتحش؟ <a href="${E(link)}">افتحه من هنا</a>.</p>`:'';
+ const how='<p class="s">لما يفتح: دوس OK، شغّل Continuous tracking، واختار إذن الموقع «طول الوقت» (Always).</p>',again=link?`<p class="s">ما فتحش؟ <a href="${E(link)}" target="_top">افتحه من هنا</a>.</p>`:'';
  return `<div class="me">${!d.on?'<h2>مفيش تسجيل دلوقتي</h2><p>إنت بره وقت التسجيل.</p>':d.linked&&!quiet?`<p class="st"><i></i>شغال</p><h2>خط سيرك بيتسجل</h2><p>آخر إشارة ${T(d.last)}</p>`:`<h2>${d.linked&&d.last?'التتبع واقف':'فاضل تفعيل التتبع'}</h2>${d.last?`<p>آخر إشارة ${D(d.last.slice(0,10))} ${T(d.last)}</p>`:''}`}<p class="s">مكانك بيتسجل ${win(d)}، والإدارة بتشوفه.</p></div>
  <div class="nar">${!d.linked?`<div class="pan" id="tr"><h3>مرة واحدة بس</h3>${OS?store(OS,''):store('and',' أندرويد')+store('ios',' آيفون')}<button class="b p" data-a="link"><b class="pin">2</b> فعّل التتبع</button>${how}</div>`:link||d.on&&quiet?`<div class="pan" id="tr"><button class="b p" data-a="link">شغّل التتبع تاني</button>${how}${again}</div>`:''}
  ${d.push?'':`<div class="pan"><h3>تنبيه لو التتبع فصل</h3>${canPush()?'<button class="b" data-a="push">فعّل التنبيهات</button>':OS==='ios'?'<p>على الآيفون: من زرار المشاركة في Safari اختار «إضافة إلى الشاشة الرئيسية»، وافتح الصفحة من الأيقونة وفعّل التنبيهات.</p>':'<p>افتح الصفحة من Chrome عشان تفعّل التنبيهات.</p>'}</div>`}<details><summary class="s">إيقاف التسجيل</summary><p class="s">مكانك مش هيتسجل لحد ما توافق تاني، والإدارة هتشوف إنك وقفته.</p><button class="b" data-a="stop">وقّف التسجيل</button></details></div>`}
