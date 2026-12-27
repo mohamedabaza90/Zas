@@ -84,13 +84,13 @@ create function priv.att_row(s public.pva_att) returns jsonb language sql stable
   'linked',exists(select 1 from public.pva_att_people z where z.user_id=s.user_id and z.token_hash is not null))
  from (select 1) o left join public.pva_att_sites q on q.project_id=s.project_id and q.st='ok' $$;
 
--- The day for management. "none" lists site engineers and project managers with no check-in; it does not know days off, so it is not a list of absences.
+-- The day for management. "none" lists everyone but the admin with no check-in; it does not know days off, so it is not a list of absences.
 create function priv.att_report(p_day date default null) returns jsonb language sql stable set search_path to '' as $$
  with q as (select coalesce(p_day,(now() at time zone 'Africa/Cairo')::date) d)
  select jsonb_build_object('day',q.d,
   'rows',(select coalesce(jsonb_agg(priv.att_row(s) order by s.in_at),'[]') from public.pva_att s where s.day=q.d),
-  'none',(select coalesce(jsonb_agg(jsonb_build_object('name',f.name,'on',f.user_id is not null,'sites',(select string_agg(r.name,'، ') from public.pva_staff_projects x join public.pva_projects r on r.id=x.project_id where x.email=f.email)) order by f.name),'[]')
-   from public.pva_staff f where f.active and f.role in('site','pm') and not exists(select 1 from public.pva_att s where s.user_id=f.user_id and s.day=q.d)),
+  'none',(select coalesce(jsonb_agg(jsonb_build_object('name',f.name,'on',f.user_id is not null,'linked',exists(select 1 from public.pva_att_people y where y.user_id=f.user_id and y.token_hash is not null),'sites',(select string_agg(r.name,'، ') from public.pva_staff_projects x join public.pva_projects r on r.id=x.project_id where x.email=f.email)) order by f.name),'[]')
+   from public.pva_staff f where f.active and f.role<>'admin' and not exists(select 1 from public.pva_att s where s.user_id=f.user_id and s.day=q.d)),
   'wait',(select coalesce(jsonb_agg(jsonb_build_object('id',z.id,'site',r.name,'lat',z.lat,'lng',z.lng,'acc',round(z.acc),'s',to_char(z.starts,'HH24:MI'),'e',to_char(z.ends,'HH24:MI'),'rad',z.radius,'by',z.by_name,'at',z.at) order by z.at),'[]') from public.pva_att_sites z join public.pva_projects r on r.id=z.project_id where z.st='wait'),
   'sites',(select coalesce(jsonb_agg(jsonb_build_object('id',z.id,'site',r.name,'lat',z.lat,'lng',z.lng,'s',to_char(z.starts,'HH24:MI'),'e',to_char(z.ends,'HH24:MI'),'rad',z.radius) order by r.created_at),'[]') from public.pva_att_sites z join public.pva_projects r on r.id=z.project_id where z.st='ok')) from q $$;
 
