@@ -1,1 +1,1 @@
-const CFG={url:'https://ojgkhwwiqqgqejlxsdez.supabase.co',key:'sb_publishable_tIDF3K7H24jGB-enUPqH-A_lqTH1ga-'};
+const CFG={url:'https://ojgkhwwiqqgqejlxsdez.supabase.co',key:'sb_publishable_tIDF3K7H24jGB-enUPqH-A_lqTH1ga-',up:'https://script.google.com/macros/s/AKfycbz-3QD_bojxCb2bHbfzS1Tu4mqcEnTd1svTeR8BWaF-qp6Pt2eUlXhRhc7ylyljrfg/exec'};
