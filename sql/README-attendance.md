@@ -1,7 +1,7 @@
 # Attendance and work-day tracking
 
 - `attend.html`: the page. Same accounts as Plan vs Actual. A person signs in, presses check-in, and later check-out.
-- `sql/attendance.sql`, `sql/attendance-simple.sql`, `sql/attendance-worker.sql`, `sql/attendance-driver.sql`, then `sql/attendance-driver-always.sql`: tables and functions. They change nothing that existed before them.
+- `sql/attendance.sql`, `sql/attendance-simple.sql`, `sql/attendance-worker.sql`, `sql/attendance-driver.sql`, then `sql/attendance-driver-always.sql`, `sql/attendance-linked.sql`: tables and functions. They change nothing that existed before them.
 - `edge/att-track/index.ts`: receives points from the free Traccar Client app (Android and iPhone). Deploy as `att-track` with `verify_jwt = false`.
 
 Reports: `select priv.att_report('2026-12-27');` for a day, `select priv.att_week('2026-12-27');` for the Friday to Thursday week around a day. One session's route: `select priv.att_track(s) from pva_att s where id = 1;`
