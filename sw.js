@@ -1,7 +1,7 @@
 // phone alerts only. pages and data always come from the network, so nobody ever sees an old number
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',()=>{});
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request.url,{cache:'no-cache',credentials:'same-origin'}).catch(()=>fetch(e.request)))});
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
  e.waitUntil(Promise.all([self.registration.showNotification(d.t||'ZAS',{body:d.b||'',icon:'icon-192.png',badge:'badge.png',lang:'ar',dir:'rtl',tag:'n'+(d.id||''),data:{t:d.tab||'',p:d.pj||''}}),d.u&&self.navigator.setAppBadge?self.navigator.setAppBadge(d.u).catch(()=>{}):0]))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const o={...(e.notification.data||{})};if(o.t==='attend')o.t='att';const q=new URLSearchParams(o).toString();
