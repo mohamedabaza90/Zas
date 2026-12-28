@@ -124,7 +124,7 @@ async function load(){if(view==='week'){W=await rpc('week',day?{day}:{});S=W}els
 async function enter(){const{data}=await sb.auth.getSession();if(!data.session)return gate();try{await load()}catch(e){if(e?.code==='28000')return gate('الحساب ده مش مفعّل للحضور.');main.innerHTML=`<div class="nar"><p>${E(msg(e))}</p><button class="b p" data-a="again">جرّب تاني</button></div>`}}
 
 const go=(v,d)=>{view=v;day=d;open=null;return load().catch(x=>say(msg(x)))},save=(b,k,p,done)=>act(b,async()=>{S=await rpc(k,{...p,day});draw()},done);
-const A={again:()=>enter(),inp:b=>at(b,'in',{},'الحضور اتسجل.'),outp:b=>at(b,'out',{},'الانصراف اتسجل.'),view:b=>go(b.dataset.v,day),goto:b=>go('day',b.dataset.d),
+const A={again:()=>enter(),inp:b=>at(b,'in',{},'الحضور اتسجل.'),outp:async b=>{let f;try{f=parent!==self&&parent.zasOut}catch{}if(f&&!(await f()))return;at(b,'out',{},'الانصراف اتسجل.')},view:b=>go(b.dataset.v,day),goto:b=>go('day',b.dataset.d),
  link:b=>act(b,async()=>{const{token}=await rpc('link');link='org.traccar.client://config?'+new URLSearchParams({url:CFG.url+'/functions/v1/att-track',id:token,accuracy:'high',interval:120,distance:75,heartbeat:600,stop_detection:true,buffer:true});await load();const a=document.querySelector('#tr a[href^="org.traccar"]');if(a)a.click()}),
  track:b=>{const i=+b.dataset.id;open=open===i?null:i;draw()},
  nodrv:b=>save(b,'driver',{e:b.dataset.e,on:false},'اتحفظ.'),agree:b=>act(b,async()=>{S=await rpc('agree',{win:S.driver.win});draw()}),stop:b=>act(b,async()=>{S=await rpc('stop');link='';draw()},'التسجيل وقف.'),push:b=>act(b,pushOn,'التنبيهات اشتغلت.'),
