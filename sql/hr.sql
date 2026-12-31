@@ -119,3 +119,19 @@ select cron.schedule('zas-hr-ask','3-59/10 * * * *',$$select priv.hr_ask('job')$
 select cron.schedule('zas-hr-take','* * * * *',$$select priv.hr_take()$$);
 select cron.schedule('zas-hr-google','27 1 * * *',$$select priv.hr_ask('gcon'); select priv.hr_ask('gsup')$$);
 select cron.schedule('zas-hr-note','1 6,7 * * *',$$select priv.hr_note()$$);
+
+-- access: the people named in priv.kv hr_full (kept in the database only) see the whole section, every other member of staff looks at the contractors only
+do $do$ declare d text:=pg_get_functiondef('public.pva_hr(text,jsonb)'::regprocedure); r text[]; begin
+ foreach r slice 1 in array array[[$a$ws numeric[]:=array[30,25,25,10,10]; i int; begin$a$,$a$ws numeric[]:=array[30,25,25,10,10]; i int; fu boolean; begin$a$],
+[$a$if w.email is null or not(w.role='admin' or w.email=any(string_to_array(coalesce(priv.k('hr_extra'),''),','))) then raise exception 'قسم الموارد البشرية للإدارة بس' using errcode='42501'; end if;$a$,$a$if w.email is null then raise exception 'الصفحة دي لموظفين الشركة بس' using errcode='42501'; end if; fu:=w.email=any(string_to_array(coalesce(priv.k('hr_full'),''),','));
+ if p_kind='me' then return jsonb_build_object('full',fu); end if;
+ if not fu then
+  if p_kind='home' then return jsonb_build_object('me',w.name,'full',false,'at',priv.k('apps_at')); end if;
+  if p_kind not in('list','one','con','pics') or p_kind='list' and coalesce(p->>'g','') not in('con','gcon','gsup') or p_kind='one' and not exists(select 1 from public.pva_hr z where z.id=(p->>'id')::bigint and z.g in('gcon','gsup')) then raise exception 'المسموح لحسابك المقاولين بس' using errcode='42501'; end if;
+ end if;
+ if p_kind='con' then return (select jsonb_build_object('one',jsonb_build_object('id',z.id,'e',z.r->>'e','x',z.r->>'x','m',z.r->>'m','l',z.last,'o',z.note)) from public.pva_apps z where z.id=(p->>'id')::bigint and priv.app_on(z)); end if;
+ if p_kind='pics' then return jsonb_build_object('l',(select coalesce(jsonb_agg(distinct l),'[]') from public.pva_apps z,unnest(z.links) l where (z.id=(p->>'id')::bigint or z.same_as=(p->>'id')::bigint) and exists(select 1 from public.pva_apps y where y.id=(p->>'id')::bigint and priv.app_on(y)))); end if;$a$],
+[$a$'adm',w.role='admin'$a$,$a$'full',true$a$],
+[$a$if w.role<>'admin' then raise exception 'تشغيل وقفل الوظايف للإدارة بس' using errcode='42501'; end if;$a$,$a$$a$],
+[$a$  if t is distinct from a.st and (t in('offer','hire','no') or a.st in('offer','hire','no')) and w.role<>'admin' then raise exception 'العرض والتعيين والرفض للإدارة بس' using errcode='42501'; end if;$a$,$a$$a$] ] loop if length(d)-length(replace(d,r[1],''))<>length(r[1]) then raise exception 'no match: %',left(r[1],60); end if; d:=replace(d,r[1],r[2]); end loop; execute d; end $do$;
+do $do$ declare d text:=pg_get_functiondef('priv.hr_note(int)'::regprocedure); begin if position('b,null,null,false)' in d)=0 then raise exception 'note'; end if; execute replace(d,'b,null,null,false)',$a$b,'hr',null,false)$a$); end $do$;
