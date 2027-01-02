@@ -40,11 +40,11 @@ table{width:100%;border-collapse:collapse}th{font-weight:500;font-size:13.5px;co
 </style></head><body>
 <header><div class="w"><div class="row sp"><div><small lang="en" dir="ltr">ZAS ONE</small><h1>الموارد البشرية</h1><small id="up"></small></div><a class="b" href="./">الرئيسية</a></div><nav role="tablist" id="nav" hidden></nav></div></header>
 <main class="w" id="main"><p>بفتح القسم…</p></main><div id="toast" role="status"></div>
-<script src="config.js"></script><script src="supabase.js"></script>
+<script src="config.js"></script><script src="as.js"></script><script src="supabase.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),F=x=>`<span class="n">${(+x||0).toLocaleString('en-US',{maximumFractionDigits:1})}</span>`,main=$('main'),TZ='Africa/Cairo';
-const sb=supabase.createClient(CFG.url,CFG.key);
+const sb=supabase.createClient(CFG.url,CFG.key);ZAS_AS.guard(sb);
 const D=d=>d?E(new Date(d+'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'UTC',day:'numeric',month:'long'})):'',DT=t=>E(new Date(t).toLocaleString('ar-EG-u-nu-latn',{timeZone:TZ,weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}));
 let TABS=[['home','النهارده'],['job','المتقدمين'],['con','المقاولين'],['jobs','الوظايف'],['emp','الموظفين']];
 const ST={call:'اتكلمنا معاه',iv:'مقابلة',test:'اختبار عملي',offer:'عرض شغل',hire:'اتعين',hold:'احتياطي',out:'اعتذر',no:'مرفوض'},GS={sent:'مهتم، اتبعتله اللينك',app:'قدّم في الفورم',na:'ما ردش',nint:'مش مهتم',notc:'مش مقاول',bad:'الرقم غلط'},CS={call:'اتكلمنا معاه',visit:'اتعاين',no:'مش هنكمل معاه'};

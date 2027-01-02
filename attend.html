@@ -29,11 +29,11 @@ summary{cursor:pointer}details[open]>summary{margin-bottom:10px}
 </style></head><body>
 <header><div style="flex-wrap:wrap"><div style="flex:1"><small><b style="font:600 1.25em 'Reem Kufi','Readex Pro',sans-serif;color:#d9bd7c;margin-inline-end:6px">ZAS Innovation</b></small><h1>الحضور والانصراف</h1><small id="me"></small></div><a class="b" href="./">الرئيسية</a><button class="b" id="out" hidden>خروج</button></div></header>
 <main id="main"><p>بفتح الصفحة…</p></main><div id="toast" role="status"></div>
-<script src="config.js"></script><script src="supabase.js"></script><script src="attend/leaflet/leaflet.js"></script>
+<script src="config.js"></script><script src="as.js"></script><script src="supabase.js"></script><script src="attend/leaflet/leaflet.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),main=$('main');
-const sb=supabase.createClient(CFG.url,CFG.key),TZ='Africa/Cairo';
+const sb=supabase.createClient(CFG.url,CFG.key),TZ='Africa/Cairo';ZAS_AS.guard(sb);
 const APP={and:'https://play.google.com/store/apps/details?id=org.traccar.client',ios:'https://apps.apple.com/app/traccar-client/id843156974'};
 let S=null,W=null,view='day',link='',day='',open=null,tick=0,skew=0,seen=0;
 const UA=navigator.userAgent,OS=/iPhone|iPad|iPod/.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1?'ios':/Android/.test(UA)?'and':'';
